@@ -86,7 +86,8 @@ class FeatureSlots(
     val playlistScreen: @Composable (Long) -> Unit,
     val equalizerScreen: @Composable () -> Unit,
     val settingsScreen: @Composable () -> Unit,
-    val visualizer: @Composable (Modifier) -> Unit,
+    /** Carátula + visualizador: recibe el modificador del área y cómo dibujar la carátula. */
+    val visualizer: @Composable (Modifier, @Composable (Modifier, androidx.compose.ui.graphics.Shape) -> Unit) -> Unit,
     val favoriteButton: @Composable (Song) -> Unit,
     val addToPlaylist: @Composable (songs: List<Song>, onDismiss: () -> Unit) -> Unit,
 )

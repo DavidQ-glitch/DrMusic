@@ -7,6 +7,18 @@ enum class VisualizerStyle {
     NEON_PEAKS, RADIAL, LED, AURORA, PARTICLES, CENTER_MIRROR,
 }
 
+/** Dónde se dibuja el visualizador respecto de la carátula. */
+enum class VisualizerLayout {
+    /** A · barras sin caja, debajo de la carátula, con reflejo. */
+    FLOATING,
+    /** B · carátula redonda con el espectro alrededor. */
+    AROUND_ART,
+    /** C · el espectro sube desde el borde inferior de la carátula. */
+    ON_ART,
+    /** D · barras gigantes y suaves detrás, la carátula encima. */
+    LIVE_BACKGROUND,
+}
+
 /** Cómo se ve la base de la pantalla (mini-reproductor + botones de Android). */
 enum class BottomBarStyle { SOLID, FADE, INTEGRATED, GLASS }
 

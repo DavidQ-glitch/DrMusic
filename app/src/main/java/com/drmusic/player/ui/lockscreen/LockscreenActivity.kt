@@ -65,6 +65,9 @@ import com.drmusic.player.ui.theme.DrMusicTheme
 import com.drmusic.player.visualizer.Visualizer
 import com.drmusic.player.visualizer.RADIAL_INNER
 import com.drmusic.player.domain.VisualizerStyle
+import com.drmusic.player.domain.VisualizerLayout
+import com.drmusic.player.visualizer.VisualizerStage
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import dagger.hilt.android.AndroidEntryPoint
@@ -93,6 +96,7 @@ class LockscreenActivity : ComponentActivity() {
             DrMusicTheme(s?.theme ?: AppTheme.NEON, s?.visualizerColors ?: VisualizerColors.THEME) {
                 LockscreenPlayer(
                     style = s?.lockscreenVisualizerStyle ?: VisualizerStyle.NEON_PEAKS,
+                    layout = s?.lockscreenVisualizerLayout ?: VisualizerLayout.AROUND_ART,
                     onClose = ::closeUntilUnlock,
                     onUnlock = ::unlock,
                 )
@@ -148,7 +152,12 @@ class LockscreenActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LockscreenPlayer(style: VisualizerStyle, onClose: () -> Unit, onUnlock: () -> Unit) {
+private fun LockscreenPlayer(
+    style: VisualizerStyle,
+    layout: VisualizerLayout,
+    onClose: () -> Unit,
+    onUnlock: () -> Unit,
+) {
     val vm: PlayerViewModel = hiltViewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     val song = state.current
@@ -179,28 +188,16 @@ private fun LockscreenPlayer(style: VisualizerStyle, onClose: () -> Unit, onUnlo
                 DateFormat.getDateInstance(DateFormat.FULL).format(now),
                 color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyLarge,
             )
-            Spacer(Modifier.weight(1f))
             if (song != null) {
-                val artColors = listOf(colors.accent, colors.muted)
-                if (style == VisualizerStyle.RADIAL) {
-                    // La carátula redonda queda en el centro del espectro radial
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
-                        Visualizer(state.isPlaying, Modifier.fillMaxSize(), styleOverride = style, framed = false)
-                        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            ArtworkImage(song, size = minOf(maxWidth, maxHeight) * RADIAL_INNER * 0.95f, shape = CircleShape)
-                        }
-                    }
-                } else {
-                    ArtworkImage(song, size = 220.dp, shape = MaterialTheme.shapes.large)
-                    Spacer(Modifier.height(20.dp))
-                    Visualizer(
-                        state.isPlaying,
-                        Modifier.fillMaxWidth().height(if (style == VisualizerStyle.CIRCLE) 160.dp else 120.dp),
-                        styleOverride = style,
-                        artworkColors = artColors,
-                    )
-                }
-                Spacer(Modifier.height(20.dp))
+                // Carátula + visualizador con el diseño elegido para la pantalla bloqueada
+                VisualizerStage(
+                    isPlaying = state.isPlaying,
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp),
+                    artwork = { m, shape -> ArtworkImage(song, m, size = null, shape = shape) },
+                    layoutOverride = layout,
+                    styleOverride = style,
+                    artworkColors = listOf(colors.accent, colors.muted),
+                )
                 Text(song.title, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 Text(song.artist, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(8.dp))
@@ -222,8 +219,10 @@ private fun LockscreenPlayer(style: VisualizerStyle, onClose: () -> Unit, onUnlo
                     }
                     IconButton(onClick = vm::next) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), tint = Color.White, modifier = Modifier.size(36.dp)) }
                 }
+            } else {
+                Spacer(Modifier.weight(1f))
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(8.dp))
             TextButton(onClick = onUnlock) {
                 Icon(Icons.Rounded.LockOpen, null, tint = Color.White)
                 Spacer(Modifier.size(8.dp))

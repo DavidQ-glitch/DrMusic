@@ -155,6 +155,12 @@
     <string name="bb_fade">Fade</string>
     <string name="bb_integrated">Integrated bar</string>
     <string name="bb_glass">Glass</string>
+    <string name="set_visualizer_layout">Visualizer layout</string>
+    <string name="set_lockscreen_visualizer_layout">Lock screen layout</string>
+    <string name="vl_floating">Floating</string>
+    <string name="vl_around_art">Around the artwork</string>
+    <string name="vl_on_art">On the artwork</string>
+    <string name="vl_live_background">Live background</string>
     <string name="set_visualizer_colors">Visualizer colors</string>
     <string name="vc_theme">From theme</string>
     <string name="vc_galaxy">Galaxy</string>

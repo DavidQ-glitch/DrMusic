@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">DrMusic</string>
+    <string name="app_name" translatable="false">Dr. Music</string>
 
     <string name="unknown_artist">Artista desconocido</string>
     <string name="unknown_album">Álbum desconocido</string>
@@ -165,6 +165,12 @@
     <string name="bb_fade">Desvanecido</string>
     <string name="bb_integrated">Barra integrada</string>
     <string name="bb_glass">Vidrio</string>
+    <string name="set_visualizer_layout">Diseño del visualizador</string>
+    <string name="set_lockscreen_visualizer_layout">Diseño en pantalla bloqueada</string>
+    <string name="vl_floating">Flotante</string>
+    <string name="vl_around_art">Alrededor de la carátula</string>
+    <string name="vl_on_art">Sobre la carátula</string>
+    <string name="vl_live_background">Fondo vivo</string>
     <string name="set_visualizer_colors">Colores del visualizador</string>
     <string name="vc_theme">Del tema</string>
     <string name="vc_galaxy">Galaxia</string>

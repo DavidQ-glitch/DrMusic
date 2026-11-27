@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.drmusic.player.audiofx.UserPreset
 import com.drmusic.player.domain.BottomBarStyle
 import com.drmusic.player.domain.SongSort
+import com.drmusic.player.domain.VisualizerLayout
 import kotlinx.serialization.json.Json
 import com.drmusic.player.domain.VisualizerStyle
 import com.drmusic.player.domain.enumOrDefault
@@ -33,7 +34,9 @@ data class AppSettings(
     val minDurationSec: Int = 30,
     val lockscreenPlayer: Boolean = false,
     val bottomBarStyle: BottomBarStyle = BottomBarStyle.SOLID,
-    val visualizerColors: VisualizerColors = VisualizerColors.THEME,
+    val visualizerColors: VisualizerColors = VisualizerColors.GALAXY,
+    val visualizerLayout: VisualizerLayout = VisualizerLayout.FLOATING,
+    val lockscreenVisualizerLayout: VisualizerLayout = VisualizerLayout.AROUND_ART,
     val lockscreenVisualizerStyle: VisualizerStyle = VisualizerStyle.NEON_PEAKS,
     val checkUpdatesOnStart: Boolean = true,
     val onboardingDone: Boolean = false,
@@ -71,6 +74,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val LOCKSCREEN = booleanPreferencesKey("lockscreen_player")
         val BOTTOM_BAR = stringPreferencesKey("bottom_bar_style")
         val VIS_COLORS = stringPreferencesKey("visualizer_colors")
+        val VIS_LAYOUT = stringPreferencesKey("visualizer_layout")
+        val LOCK_VIS_LAYOUT = stringPreferencesKey("lockscreen_visualizer_layout")
         val LOCK_VIS_STYLE = stringPreferencesKey("lockscreen_visualizer_style")
         val CHECK_UPDATES = booleanPreferencesKey("check_updates_on_start")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
@@ -104,7 +109,9 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             minDurationSec = p[K.MIN_DURATION] ?: 30,
             lockscreenPlayer = p[K.LOCKSCREEN] ?: false,
             bottomBarStyle = enumOrDefault(BottomBarStyle.entries.toTypedArray(), p[K.BOTTOM_BAR], BottomBarStyle.SOLID),
-            visualizerColors = VisualizerColors.fromName(p[K.VIS_COLORS]),
+            visualizerColors = VisualizerColors.fromName(p[K.VIS_COLORS], VisualizerColors.GALAXY),
+            visualizerLayout = enumOrDefault(VisualizerLayout.entries.toTypedArray(), p[K.VIS_LAYOUT], VisualizerLayout.FLOATING),
+            lockscreenVisualizerLayout = enumOrDefault(VisualizerLayout.entries.toTypedArray(), p[K.LOCK_VIS_LAYOUT], VisualizerLayout.AROUND_ART),
             lockscreenVisualizerStyle = enumOrDefault(VisualizerStyle.entries.toTypedArray(), p[K.LOCK_VIS_STYLE], VisualizerStyle.NEON_PEAKS),
             checkUpdatesOnStart = p[K.CHECK_UPDATES] ?: true,
             onboardingDone = p[K.ONBOARDING] ?: false,
@@ -154,6 +161,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setLockscreenPlayer(v: Boolean) = store.edit { it[K.LOCKSCREEN] = v }
     suspend fun setBottomBarStyle(s: BottomBarStyle) = store.edit { it[K.BOTTOM_BAR] = s.name }
     suspend fun setVisualizerColors(c: VisualizerColors) = store.edit { it[K.VIS_COLORS] = c.name }
+    suspend fun setVisualizerLayout(l: VisualizerLayout) = store.edit { it[K.VIS_LAYOUT] = l.name }
+    suspend fun setLockscreenVisualizerLayout(l: VisualizerLayout) = store.edit { it[K.LOCK_VIS_LAYOUT] = l.name }
     suspend fun setLockscreenVisualizerStyle(s: VisualizerStyle) = store.edit { it[K.LOCK_VIS_STYLE] = s.name }
     suspend fun setCheckUpdatesOnStart(v: Boolean) = store.edit { it[K.CHECK_UPDATES] = v }
     suspend fun setOnboardingDone() = store.edit { it[K.ONBOARDING] = true }

@@ -21,7 +21,8 @@ enum class VisualizerColors(@StringRes val label: Int, val stops: List<Color>) {
     BOREAL(R.string.vc_boreal, listOf(Color(0xFF39FF9F), Color(0xFF00D4FF), Color(0xFF5B7CFF), Color(0xFF9B5CFF)));
 
     companion object {
-        fun fromName(name: String?): VisualizerColors = entries.firstOrNull { it.name == name } ?: THEME
+        fun fromName(name: String?, default: VisualizerColors = THEME): VisualizerColors =
+            entries.firstOrNull { it.name == name } ?: default
     }
 }
 

@@ -59,6 +59,8 @@ class VisualizerViewModel @Inject constructor(
 ) : ViewModel() {
     val style: StateFlow<VisualizerStyle> = settings.settings.map { it.visualizerStyle }
         .stateIn(viewModelScope, SharingStarted.Eagerly, VisualizerStyle.BARS)
+    val layout: StateFlow<com.drmusic.player.domain.VisualizerLayout> = settings.settings.map { it.visualizerLayout }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.drmusic.player.domain.VisualizerLayout.FLOATING)
 }
 
 /**

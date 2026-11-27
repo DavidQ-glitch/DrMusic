@@ -6,6 +6,7 @@ import com.drmusic.player.data.media.LibraryRepository
 import com.drmusic.player.data.prefs.AppSettings
 import com.drmusic.player.data.prefs.SettingsRepository
 import com.drmusic.player.domain.VisualizerStyle
+import com.drmusic.player.domain.VisualizerLayout
 import com.drmusic.player.domain.BottomBarStyle
 import com.drmusic.player.ui.theme.AppTheme
 import com.drmusic.player.ui.theme.VisualizerColors
@@ -34,6 +35,8 @@ class SettingsViewModel @Inject constructor(
     fun setLockscreen(v: Boolean) = viewModelScope.launch { repo.setLockscreenPlayer(v) }
     fun setBottomBarStyle(s: BottomBarStyle) = viewModelScope.launch { repo.setBottomBarStyle(s) }
     fun setVisualizerColors(c: VisualizerColors) = viewModelScope.launch { repo.setVisualizerColors(c) }
+    fun setVisualizerLayout(l: VisualizerLayout) = viewModelScope.launch { repo.setVisualizerLayout(l) }
+    fun setLockscreenVisualizerLayout(l: VisualizerLayout) = viewModelScope.launch { repo.setLockscreenVisualizerLayout(l) }
     fun setLockscreenVisualizer(s: VisualizerStyle) = viewModelScope.launch { repo.setLockscreenVisualizerStyle(s) }
     fun setCheckUpdates(v: Boolean) = viewModelScope.launch { repo.setCheckUpdatesOnStart(v) }
     fun rescan() = viewModelScope.launch { library.refresh() }

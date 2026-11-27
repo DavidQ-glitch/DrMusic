@@ -36,7 +36,7 @@ import com.drmusic.player.ui.playlists.FavoriteButton
 import com.drmusic.player.ui.playlists.PlaylistScreen
 import com.drmusic.player.ui.playlists.PlaylistsTab
 import com.drmusic.player.ui.player.PlayerViewModel
-import com.drmusic.player.visualizer.Visualizer
+import com.drmusic.player.visualizer.VisualizerStage
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.drmusic.player.ui.theme.DrMusicTheme
 import com.drmusic.player.ui.theme.LocalIsDarkTheme
@@ -98,10 +98,10 @@ class MainActivity : ComponentActivity() {
             val updates: UpdateViewModel = hiltViewModel(this)
             SettingsScreen(updateSection = { on, set -> UpdateSection(updates, on, set) })
         },
-        visualizer = { m ->
+        visualizer = { m, artwork ->
             val player: PlayerViewModel = hiltViewModel()
             val state by player.state.collectAsStateWithLifecycle()
-            Visualizer(isPlaying = state.isPlaying, modifier = m)
+            VisualizerStage(isPlaying = state.isPlaying, modifier = m, artwork = artwork)
         },
         favoriteButton = { song -> FavoriteButton(song) },
         addToPlaylist = { songs, dismiss -> AddToPlaylistSheet(songs, dismiss) },

@@ -94,7 +94,7 @@ fun NowPlayingScreen(
     onOpenEqualizer: () -> Unit,
     shared: SharedTransitionScope,
     animated: AnimatedVisibilityScope,
-    visualizer: @Composable (Modifier) -> Unit,
+    visualizer: @Composable (Modifier, @Composable (Modifier, androidx.compose.ui.graphics.Shape) -> Unit) -> Unit,
     favoriteButton: @Composable (Song) -> Unit,
     onSongMenu: (Song) -> Unit,
 ) {
@@ -156,26 +156,20 @@ fun NowPlayingScreen(
                     }
                 }
 
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val side = minOf(maxWidth, maxHeight * 0.72f)
-                    val visHeight = (maxHeight * 0.14f).coerceIn(48.dp, 110.dp)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val artScale by animateFloatAsState(
-                            if (state.isPlaying) 1f else 0.88f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "artScale",
-                        )
-                        ArtworkImage(
-                            song,
-                            Modifier
-                                .size(side)
-                                .scale(artScale)
-                                .shadow(32.dp, MaterialTheme.shapes.large, ambientColor = accent, spotColor = accent)
-                                .sharedElement(rememberSharedContentState("artwork"), animated),
-                            size = null,
-                            shape = MaterialTheme.shapes.large,
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        visualizer(Modifier.widthIn(max = side).fillMaxWidth().height(visHeight))
-                    }
+                // Carátula + visualizador según el diseño elegido en Ajustes (sin la caja negra)
+                val artScale by animateFloatAsState(
+                    if (state.isPlaying) 1f else 0.88f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "artScale",
+                )
+                visualizer(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) { m, shape ->
+                    ArtworkImage(
+                        song,
+                        m
+                            .scale(artScale)
+                            .shadow(32.dp, shape, ambientColor = accent, spotColor = accent)
+                            .sharedElement(rememberSharedContentState("artwork"), animated),
+                        size = null,
+                        shape = shape,
+                    )
                 }
 
                 // Título / artista / favorito

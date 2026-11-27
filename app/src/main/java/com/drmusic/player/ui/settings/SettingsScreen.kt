@@ -65,6 +65,7 @@ import com.drmusic.player.BuildConfig
 import com.drmusic.player.R
 import com.drmusic.player.domain.VisualizerStyle
 import com.drmusic.player.domain.BottomBarStyle
+import com.drmusic.player.domain.VisualizerLayout
 import com.drmusic.player.ui.common.LocalAppActions
 import com.drmusic.player.ui.common.LocalBottomInset
 import com.drmusic.player.ui.player.PlayerViewModel
@@ -108,6 +109,8 @@ fun SettingsScreen(
                 BottomBarPicker(s.bottomBarStyle, vm::setBottomBarStyle)
                 Label(R.string.set_visualizer_colors)
                 VisualizerColorsPicker(s.visualizerColors, vm::setVisualizerColors)
+                Label(R.string.set_visualizer_layout)
+                VisualizerLayoutPicker(s.visualizerLayout, vm::setVisualizerLayout)
                 Label(R.string.set_visualizer)
                 VisualizerPicker(s.visualizerStyle, playerState.isPlaying, vm::setVisualizer)
             }
@@ -147,6 +150,8 @@ fun SettingsScreen(
                     vm.setLockscreen(on)
                     if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !Settings.canDrawOverlays(context)) showOverlayInfo = true
                 }
+                Label(R.string.set_lockscreen_visualizer_layout)
+                VisualizerLayoutPicker(s.lockscreenVisualizerLayout, vm::setLockscreenVisualizerLayout)
                 Label(R.string.set_lockscreen_visualizer)
                 VisualizerPicker(s.lockscreenVisualizerStyle, playerState.isPlaying, vm::setLockscreenVisualizer)
             }
@@ -306,6 +311,23 @@ private fun ThemePicker(current: AppTheme, onPick: (AppTheme) -> Unit) {
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 )
             }
+        }
+    }
+}
+
+/** Diseño del visualizador respecto de la carátula (flotante, alrededor, sobre la carátula o de fondo). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VisualizerLayoutPicker(current: VisualizerLayout, onPick: (VisualizerLayout) -> Unit) {
+    val labels = mapOf(
+        VisualizerLayout.FLOATING to R.string.vl_floating,
+        VisualizerLayout.AROUND_ART to R.string.vl_around_art,
+        VisualizerLayout.ON_ART to R.string.vl_on_art,
+        VisualizerLayout.LIVE_BACKGROUND to R.string.vl_live_background,
+    )
+    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        VisualizerLayout.entries.forEach { l ->
+            FilterChip(l == current, { onPick(l) }, { Text(stringResource(labels.getValue(l))) })
         }
     }
 }

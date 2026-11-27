@@ -1,0 +1,281 @@
+package com.drmusic.player.ui.player
+
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.drmusic.player.R
+import com.drmusic.player.domain.Song
+import com.drmusic.player.playback.RepeatMode
+import com.drmusic.player.playback.SleepTimerState
+import com.drmusic.player.ui.common.ArtworkImage
+import com.drmusic.player.ui.common.formatDuration
+import com.drmusic.player.ui.theme.LocalIsDarkTheme
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun NowPlayingScreen(
+    vm: PlayerViewModel,
+    onCollapse: () -> Unit,
+    onOpenEqualizer: () -> Unit,
+    shared: SharedTransitionScope,
+    animated: AnimatedVisibilityScope,
+    visualizer: @Composable (Modifier) -> Unit,
+    favoriteButton: @Composable (Song) -> Unit,
+    onSongMenu: (Song) -> Unit,
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val sleep by vm.sleep.collectAsStateWithLifecycle()
+    val song = state.current
+    if (song == null) {
+        androidx.compose.runtime.LaunchedEffect(Unit) { onCollapse() }
+        return
+    }
+    val colors = rememberArtworkColors(song)
+    val accent by animateColorAsState(colors.accent, label = "accent")
+    val dark = LocalIsDarkTheme.current
+    val haptic = LocalHapticFeedback.current
+
+    var showQueue by remember { mutableStateOf(false) }
+    var showSleep by remember { mutableStateOf(false) }
+    var showSpeed by remember { mutableStateOf(false) }
+    val drag = remember { mutableFloatStateOf(0f) }
+
+    BackHandler(onBack = onCollapse)
+
+    with(shared) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .sharedBounds(rememberSharedContentState("player_container"), animated)
+                .background(MaterialTheme.colorScheme.background)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .draggable(
+                    orientation = Orientation.Vertical,
+                    state = rememberDraggableState { drag.floatValue += it },
+                    onDragStopped = { if (drag.floatValue > 160f) onCollapse(); drag.floatValue = 0f },
+                ),
+        ) {
+            // Fondo: carátula difuminada (Android 12+) o degradado con los colores de la carátula
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                ArtworkImage(song, Modifier.fillMaxSize().blur(80.dp).scale(1.3f), size = null, shape = MaterialTheme.shapes.extraSmall)
+            }
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        if (dark) listOf(colors.dark.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.75f), Color.Black.copy(alpha = 0.92f))
+                        else listOf(colors.muted.copy(alpha = 0.35f), Color.White.copy(alpha = 0.8f), Color.White.copy(alpha = 0.95f)),
+                    ),
+                ),
+            )
+
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onCollapse) { Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.collapse)) }
+                    Text(
+                        stringResource(R.string.now_playing), style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    IconButton(onClick = { onSongMenu(song) }) {
+                        Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_options))
+                    }
+                }
+
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    val side = minOf(maxWidth, maxHeight * 0.72f)
+                    val visHeight = (maxHeight * 0.14f).coerceIn(48.dp, 110.dp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        val artScale by animateFloatAsState(
+                            if (state.isPlaying) 1f else 0.88f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "artScale",
+                        )
+                        ArtworkImage(
+                            song,
+                            Modifier
+                                .size(side)
+                                .scale(artScale)
+                                .shadow(32.dp, MaterialTheme.shapes.large, ambientColor = accent, spotColor = accent)
+                                .sharedElement(rememberSharedContentState("artwork"), animated),
+                            size = null,
+                            shape = MaterialTheme.shapes.large,
+                        )
+                        Spacer(Modifier.height(16.dp))
+                        visualizer(Modifier.widthIn(max = side).fillMaxWidth().height(visHeight))
+                    }
+                }
+
+                // Título / artista / favorito
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AnimatedContent(song, Modifier.weight(1f), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "title") { s ->
+                        Column {
+                            Text(s.title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, modifier = Modifier.basicMarquee())
+                            Text(
+                                s.artist, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    favoriteButton(song)
+                }
+                Spacer(Modifier.height(12.dp))
+                SeekBar(vm, state.durationMs, accent)
+
+                // Controles
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.toggleShuffle() }) {
+                        Icon(
+                            Icons.Rounded.Shuffle, stringResource(R.string.shuffle),
+                            tint = if (state.shuffle) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = vm::previous, modifier = Modifier.size(56.dp)) {
+                        Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous), Modifier.size(36.dp))
+                    }
+                    val onAccent = if (accent.luminance() > 0.5f) Color.Black else Color.White
+                    Box(
+                        Modifier
+                            .size(76.dp)
+                            .shadow(18.dp, CircleShape, ambientColor = accent, spotColor = accent)
+                            .clip(CircleShape)
+                            .background(accent)
+                            .clickable { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.playPause() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Crossfade(state.isPlaying, label = "playPause") { playing ->
+                            Icon(
+                                if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                stringResource(if (playing) R.string.pause else R.string.play),
+                                tint = onAccent, modifier = Modifier.size(40.dp),
+                            )
+                        }
+                    }
+                    IconButton(onClick = vm::next, modifier = Modifier.size(56.dp)) {
+                        Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), Modifier.size(36.dp))
+                    }
+                    IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.cycleRepeat() }) {
+                        Icon(
+                            if (state.repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                            stringResource(R.string.repeat),
+                            tint = if (state.repeat != RepeatMode.OFF) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                // Acciones secundarias
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    IconButton(onClick = onOpenEqualizer) { Icon(Icons.Rounded.Equalizer, stringResource(R.string.equalizer)) }
+                    IconButton(onClick = { showSleep = true }) {
+                        Icon(
+                            Icons.Rounded.Bedtime, stringResource(R.string.sleep_timer),
+                            tint = if (sleep != SleepTimerState.Off) accent else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    IconButton(onClick = { showSpeed = true }) { Icon(Icons.Rounded.Speed, stringResource(R.string.speed)) }
+                    IconButton(onClick = { showQueue = true }) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.queue)) }
+                }
+            }
+        }
+    }
+
+    if (showQueue) QueueSheet(vm, accent) { showQueue = false }
+    if (showSleep) SleepTimerDialog(vm) { showSleep = false }
+    if (showSpeed) SpeedDialog(vm) { showSpeed = false }
+}
+
+@Composable
+private fun SeekBar(vm: PlayerViewModel, durationMs: Long, accent: Color) {
+    val position by vm.position.collectAsStateWithLifecycle(0L)
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val max = durationMs.coerceAtLeast(1).toFloat()
+    val value = dragging ?: position.toFloat().coerceIn(0f, max)
+    Column {
+        Slider(
+            value = value,
+            onValueChange = { dragging = it },
+            onValueChangeFinished = { dragging?.let { vm.seekTo(it.toLong()) }; dragging = null },
+            valueRange = 0f..max,
+            colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
+        )
+        Row(Modifier.fillMaxWidth()) {
+            Text(formatDuration(value.toLong()), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            Text(formatDuration(durationMs), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

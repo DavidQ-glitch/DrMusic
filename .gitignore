@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+.kotlin/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+# Firma: nunca al repositorio
+keystore.properties
+*.jks
+*.keystore
+build-log.txt
+lint-log.txt

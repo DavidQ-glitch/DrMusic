@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_bg">#FF0B0C10</color>
+    <color name="brand_neon">#FF00FFAA</color>
+    <color name="brand_violet">#FF8B5CF6</color>
+    <color name="ic_launcher_background">#FF0B0C10</color>
+</resources>

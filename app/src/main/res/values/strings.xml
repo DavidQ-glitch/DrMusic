@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">DrMusic</string>
+
+    <string name="unknown_artist">Artista desconocido</string>
+    <string name="unknown_album">Álbum desconocido</string>
+    <string name="unknown_genre">Sin género</string>
+
+    <!-- Temas -->
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_amoled">AMOLED negro</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_neon">Neón</string>
+    <string name="theme_sunset">Atardecer</string>
+    <string name="theme_dynamic">Material You</string>
+
+    <!-- Onboarding -->
+    <string name="onb_skip">Omitir</string>
+    <string name="onb_next">Siguiente</string>
+    <string name="onb_grant">Permitir acceso</string>
+    <string name="onb_title_1">Tu música, sin conexión</string>
+    <string name="onb_body_1">DrMusic encuentra todas las canciones de tu teléfono y las mantiene al día solo. Sin cuentas, sin anuncios, sin internet.</string>
+    <string name="onb_title_2">Siente cada nota</string>
+    <string name="onb_feat_eq">Ecualizador con presets, graves y efecto envolvente</string>
+    <string name="onb_feat_playlists">Playlists, favoritos y listas inteligentes</string>
+    <string name="onb_feat_lock">Controles en la pantalla bloqueada</string>
+    <string name="onb_feat_themes">Seis temas y visualizador en vivo</string>
+    <string name="onb_title_3">Un último paso</string>
+    <string name="onb_body_3">Para funcionar, DrMusic necesita estos permisos. Nada sale de tu teléfono.</string>
+    <string name="onb_perm_audio">Leer tus archivos de audio para armar la biblioteca</string>
+    <string name="onb_perm_notifications">Mostrar los controles de reproducción en la notificación y la pantalla bloqueada</string>
+
+    <string name="perm_denied_title">Sin acceso a tu música</string>
+    <string name="perm_denied_body">Concede el permiso de audio en los ajustes del sistema para ver tu biblioteca.</string>
+    <string name="open_settings">Abrir ajustes</string>
+
+    <!-- Biblioteca -->
+    <string name="tab_songs">Canciones</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_albums">Álbumes</string>
+    <string name="tab_artists">Artistas</string>
+    <string name="tab_folders">Carpetas</string>
+    <string name="tab_genres">Géneros</string>
+    <string name="empty_library_title">No hay canciones todavía</string>
+    <string name="empty_library_body">Descarga o copia archivos MP3 al teléfono y aparecerán aquí automáticamente.</string>
+    <string name="shuffle_all">Aleatorio</string>
+    <string name="sort">Ordenar</string>
+    <string name="sort_title">Título</string>
+    <string name="sort_artist">Artista</string>
+    <string name="sort_date">Fecha de agregado</string>
+    <string name="sort_duration">Duración</string>
+    <string name="sort_descending">Orden inverso</string>
+    <string name="search">Buscar</string>
+    <string name="search_hint">Canciones, artistas, álbumes</string>
+    <string name="search_no_results">Sin resultados</string>
+    <plurals name="songs_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+    <plurals name="albums_count">
+        <item quantity="one">%d álbum</item>
+        <item quantity="other">%d álbumes</item>
+    </plurals>
+
+    <!-- Acciones -->
+    <string name="more_options">Más opciones</string>
+    <string name="back">Atrás</string>
+    <string name="play">Reproducir</string>
+    <string name="pause">Pausa</string>
+    <string name="next">Siguiente</string>
+    <string name="previous">Anterior</string>
+    <string name="shuffle">Aleatorio</string>
+    <string name="repeat">Repetir</string>
+    <string name="play_next">Reproducir a continuación</string>
+    <string name="add_to_queue">Agregar a la cola</string>
+    <string name="add_to_playlist">Agregar a playlist</string>
+    <string name="go_to_album">Ir al álbum</string>
+    <string name="go_to_artist">Ir al artista</string>
+    <string name="remove">Quitar</string>
+    <string name="reorder">Reordenar</string>
+    <string name="close">Cerrar</string>
+    <string name="reset">Restablecer</string>
+    <string name="equalizer">Ecualizador</string>
+    <string name="settings">Ajustes</string>
+
+    <!-- Reproductor -->
+    <string name="now_playing">Reproduciendo</string>
+    <string name="collapse">Minimizar</string>
+    <string name="queue">Cola</string>
+    <string name="speed">Velocidad</string>
+    <string name="speed_and_pitch">Velocidad y tono</string>
+    <string name="speed_value">Velocidad: %1$.2fx</string>
+    <string name="pitch_value">Tono: %1$.2fx</string>
+    <string name="sleep_timer">Temporizador de apagado</string>
+    <string name="sleep_remaining">Se detiene en %1$s</string>
+    <string name="sleep_end_of_track">Al terminar la canción</string>
+    <string name="sleep_end_of_track_active">Se detiene al terminar la canción</string>
+    <string name="sleep_cancel">Cancelar temporizador</string>
+    <!-- Ecualizador -->
+    <string name="eq_flat">Plano</string>
+    <string name="eq_rock">Rock</string>
+    <string name="eq_pop">Pop</string>
+    <string name="eq_jazz">Jazz</string>
+    <string name="eq_classical">Clásica</string>
+    <string name="eq_electronic">Electrónica</string>
+    <string name="eq_hiphop">Hip-Hop</string>
+    <string name="eq_vocal">Vocal</string>
+    <string name="eq_bass_plus">Bajos+</string>
+    <string name="eq_unavailable_title">Ecualizador no disponible</string>
+    <string name="eq_unavailable_body">Este dispositivo no ofrece efectos de audio a las apps.</string>
+    <string name="eq_custom">Personalizado</string>
+    <string name="eq_drag_hint">Arrastra los puntos para ajustar cada banda</string>
+    <string name="eq_save_preset">Guardar preset</string>
+    <string name="eq_delete_preset_title">¿Borrar el preset «%1$s»?</string>
+    <string name="eq_bass_boost">Refuerzo de graves</string>
+    <string name="eq_virtualizer">Sonido envolvente</string>
+    <string name="eq_loudness">Volumen extra</string>
+    <string name="eq_not_supported">No disponible</string>
+    <string name="name">Nombre</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Borrar</string>
+
+    <string name="lock_open_app">Desbloquear y abrir DrMusic</string>
+
+    <!-- Playlists -->
+    <string name="smart_favorites">Favoritos</string>
+    <string name="smart_most_played">Más escuchadas</string>
+    <string name="smart_recent">Agregadas recientemente</string>
+    <string name="smart_history">Historial</string>
+    <string name="new_playlist">Nueva playlist</string>
+    <string name="import_m3u">Importar .m3u</string>
+    <string name="export_m3u">Exportar .m3u</string>
+    <string name="edit_songs">Editar canciones</string>
+    <string name="rename">Renombrar</string>
+    <string name="clear_history">Borrar historial</string>
+    <string name="delete_playlist_title">¿Borrar «%1$s»?</string>
+    <string name="delete_playlist_body">Se borra la playlist, no las canciones del teléfono.</string>
+    <string name="add_favorite">Agregar a favoritos</string>
+    <string name="remove_favorite">Quitar de favoritos</string>
+    <string name="playlist_exported">Playlist exportada</string>
+    <string name="playlist_imported">Importadas %1$d de %2$d canciones</string>
+    <string name="error_generic">Algo salió mal</string>
+    <plurals name="added_to_playlist">
+        <item quantity="one">%1$d canción agregada a %2$s</item>
+        <item quantity="other">%1$d canciones agregadas a %2$s</item>
+    </plurals>
+
+    <!-- Ajustes -->
+    <string name="set_appearance">Apariencia</string>
+    <string name="set_theme">Tema</string>
+    <string name="set_visualizer">Estilo del visualizador</string>
+    <string name="vis_bars">Barras</string>
+    <string name="vis_mirror">Espejo</string>
+    <string name="vis_circle">Circular</string>
+    <string name="vis_wave">Onda</string>
+    <string name="vis_preview_hint">Reproduce una canción para ver la vista previa en vivo.</string>
+    <string name="set_playback">Reproducción</string>
+    <string name="set_crossfade">Crossfade</string>
+    <string name="set_gapless">Reproducción sin cortes (gapless)</string>
+    <string name="set_gapless_desc">Desactívalo para dejar una breve pausa entre canciones</string>
+    <string name="set_gapless_disabled">No disponible con crossfade activo</string>
+    <string name="set_sleep_desc">Detener la música tras un tiempo</string>
+    <string name="set_library">Biblioteca</string>
+    <string name="set_min_duration">Duración mínima de pista</string>
+    <string name="set_min_duration_desc">Oculta audios cortos como notas de voz de WhatsApp</string>
+    <string name="set_excluded_folders">Carpetas excluidas</string>
+    <string name="set_rescan">Volver a escanear</string>
+    <string name="set_rescan_desc">Buscar canciones nuevas ahora</string>
+    <string name="scanning">Escaneando…</string>
+    <string name="set_lockscreen">Pantalla bloqueada</string>
+    <string name="set_lockscreen_player">Reproductor en pantalla bloqueada</string>
+    <string name="set_lockscreen_desc">Muestra carátula, visualizador y controles grandes al bloquear el teléfono mientras suena música</string>
+    <string name="set_overlay_title">Un permiso más</string>
+    <string name="set_overlay_body">Android solo permite mostrar el reproductor sobre la pantalla bloqueada si concedes «Mostrar sobre otras apps» a DrMusic.</string>
+    <string name="set_updates">Actualizaciones</string>
+    <string name="set_about">Acerca de</string>
+    <string name="set_version">Versión</string>
+    <string name="set_licenses">Licencias de código abierto</string>
+    <string name="set_licenses_desc">Bibliotecas que hacen posible DrMusic</string>
+    <string name="off">Desactivado</string>
+    <string name="none">Ninguna</string>
+    <string name="seconds_value">%1$d s</string>
+    <string name="retry">Reintentar</string>
+
+    <!-- Actualizaciones -->
+    <string name="update_title">Actualización</string>
+    <string name="update_check_on_start">Buscar al iniciar</string>
+    <string name="update_check_on_start_desc">Como mucho una vez cada 12 horas. Es el único momento en que DrMusic usa internet.</string>
+    <string name="update_check_now">Buscar actualizaciones ahora</string>
+    <string name="update_current">Versión instalada: %1$s</string>
+    <string name="update_checking">Buscando…</string>
+    <string name="update_up_to_date">Tienes la última versión</string>
+    <string name="update_available">Nueva versión %1$s</string>
+    <string name="update_changelog">Novedades</string>
+    <string name="update_install">Descargar e instalar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_background">Seguir en segundo plano</string>
+    <string name="update_downloading">Descargando… %1$d%%</string>
+    <string name="update_verifying">Verificando la firma…</string>
+    <string name="update_installing">Instalando…</string>
+    <string name="update_needs_permission">Falta el permiso para instalar</string>
+    <string name="update_needs_permission_body">Para actualizarse, DrMusic necesita el permiso «Instalar apps desconocidas». Actívalo y luego toca Reintentar.</string>
+    <string name="update_error">No se pudo actualizar: %1$s</string>
+    <string name="update_install_failed">La instalación falló: %1$s</string>
+
+    <plurals name="minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+</resources>

@@ -1,0 +1,174 @@
+package com.drmusic.player.ui.lockscreen
+
+import android.app.KeyguardManager
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.drmusic.player.R
+import com.drmusic.player.data.prefs.SettingsRepository
+import com.drmusic.player.ui.common.ArtworkImage
+import com.drmusic.player.ui.player.PlayerViewModel
+import com.drmusic.player.ui.player.rememberArtworkColors
+import com.drmusic.player.ui.theme.AppTheme
+import com.drmusic.player.ui.theme.DrMusicTheme
+import com.drmusic.player.visualizer.Visualizer
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
+import java.text.DateFormat
+import java.util.Date
+import javax.inject.Inject
+
+/** Reproductor que se muestra sobre la pantalla bloqueada (opción en Ajustes). */
+@AndroidEntryPoint
+class LockscreenActivity : ComponentActivity() {
+
+    @Inject lateinit var settings: SettingsRepository
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        }
+        enableEdgeToEdge()
+        setContent {
+            val s by settings.settings.collectAsStateWithLifecycle(initialValue = null)
+            DrMusicTheme(s?.theme ?: AppTheme.NEON) {
+                LockscreenPlayer(onClose = ::finish, onUnlock = ::unlock)
+            }
+        }
+    }
+
+    private fun unlock() {
+        val km = getSystemService(KeyguardManager::class.java)
+        if (km.isKeyguardLocked) {
+            km.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() { openApp() }
+            })
+        } else openApp()
+    }
+
+    private fun openApp() {
+        packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it) }
+        finish()
+    }
+}
+
+@Composable
+private fun LockscreenPlayer(onClose: () -> Unit, onUnlock: () -> Unit) {
+    val vm: PlayerViewModel = hiltViewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+    val song = state.current
+    val colors = rememberArtworkColors(song)
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) { while (true) { now = Date(); delay(10_000) } }
+
+    // Sin nada sonando no tiene sentido quedarse sobre el bloqueo
+    LaunchedEffect(song) { if (song == null) { delay(1500); if (vm.state.value.current == null) onClose() } }
+
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(colors.dark, Color.Black, Color.Black)),
+        ),
+    ) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = Color.White) }
+            }
+            Text(
+                DateFormat.getTimeInstance(DateFormat.SHORT).format(now),
+                color = Color.White, fontSize = 72.sp, fontWeight = FontWeight.Thin,
+            )
+            Text(
+                DateFormat.getDateInstance(DateFormat.FULL).format(now),
+                color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyLarge,
+            )
+            Spacer(Modifier.weight(1f))
+            if (song != null) {
+                ArtworkImage(song, size = 220.dp, shape = MaterialTheme.shapes.large)
+                Spacer(Modifier.height(20.dp))
+                Visualizer(state.isPlaying, Modifier.fillMaxWidth().height(80.dp))
+                Spacer(Modifier.height(20.dp))
+                Text(song.title, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Text(song.artist, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(16.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    IconButton(onClick = vm::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous), tint = Color.White, modifier = Modifier.size(36.dp)) }
+                    val onAccent = if (colors.accent.luminance() > 0.5f) Color.Black else Color.White
+                    Box(
+                        Modifier.size(72.dp).clip(CircleShape).background(colors.accent).clickable { vm.playPause() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            stringResource(if (state.isPlaying) R.string.pause else R.string.play),
+                            tint = onAccent, modifier = Modifier.size(40.dp),
+                        )
+                    }
+                    IconButton(onClick = vm::next) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), tint = Color.White, modifier = Modifier.size(36.dp)) }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onUnlock) {
+                Icon(Icons.Rounded.LockOpen, null, tint = Color.White)
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.lock_open_app), color = Color.White)
+            }
+        }
+    }
+}

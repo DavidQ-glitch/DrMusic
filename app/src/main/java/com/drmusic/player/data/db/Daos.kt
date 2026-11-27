@@ -118,6 +118,10 @@ interface StatsDao {
     @Query("SELECT media_id FROM play_stats ORDER BY play_count DESC, last_played DESC LIMIT :limit")
     fun observeMostPlayed(limit: Int): Flow<List<String>>
 
+    /** Para "Tu resumen": cuántas veces se escuchó cada canción (no cambia el esquema). */
+    @Query("SELECT media_id, play_count FROM play_stats ORDER BY play_count DESC")
+    fun observeCounts(): Flow<List<MediaPlayCount>>
+
     @Query("SELECT media_id FROM play_stats ORDER BY last_played DESC LIMIT :limit")
     fun observeHistory(limit: Int): Flow<List<String>>
 

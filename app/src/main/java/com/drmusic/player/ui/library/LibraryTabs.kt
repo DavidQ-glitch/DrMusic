@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -74,7 +75,14 @@ fun SongsTab(state: LibraryState, onSort: (SongSort, Boolean) -> Unit) {
     val actions = LocalAppActions.current
     val currentId = LocalCurrentMediaId.current
     if (state.loaded && state.songs.isEmpty()) { NoSongs(); return }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding()) {
+    val listState = rememberLazyListState()
+    // Barra A–Z: solo tiene sentido ordenando por título o artista, de la A a la Z
+    val alphabetical = !state.descending && (state.sort == SongSort.TITLE || state.sort == SongSort.ARTIST)
+    val keys = remember(state.songs, state.sort) {
+        state.songs.map { indexLetter(if (state.sort == SongSort.ARTIST) it.artist else it.title) }
+    }
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = listPadding()) {
         item(key = "header") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalButton(onClick = { actions.shuffle(state.songs) }, enabled = state.songs.isNotEmpty()) {
@@ -96,7 +104,14 @@ fun SongsTab(state: LibraryState, onSort: (SongSort, Boolean) -> Unit) {
                 isCurrent = song.mediaId == currentId,
                 onClick = { actions.play(state.songs, state.songs.indexOf(song)) },
                 onMore = { actions.openSongMenu(song) },
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().padding(end = if (alphabetical) 20.dp else 0.dp),
+            )
+        }
+    }
+        if (alphabetical && state.songs.size > 30) {
+            FastScroller(
+                listState, keys, headerItems = 1,
+                Modifier.align(Alignment.CenterEnd).padding(top = 56.dp, bottom = LocalBottomInset.current),
             )
         }
     }

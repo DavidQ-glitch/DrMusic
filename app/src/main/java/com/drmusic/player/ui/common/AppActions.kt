@@ -22,6 +22,11 @@ class AppActions(
     val openSettings: () -> Unit,
     val openEqualizer: () -> Unit,
     val back: () -> Unit,
+    val openSummary: () -> Unit = {},
+    val openCarMode: () -> Unit = {},
+    val openBackup: () -> Unit = {},
+    val openAbout: () -> Unit = {},
+    val openTagEditor: (com.drmusic.player.domain.Song) -> Unit = {},
 )
 
 val LocalAppActions = staticCompositionLocalOf<AppActions> { error("AppActions no provisto") }

@@ -143,6 +143,7 @@ fun SettingsScreen(
                     if (s.excludedFolders.isEmpty()) stringResource(R.string.none) else s.excludedFolders.joinToString { it.substringAfterLast('/') },
                 ) { showFolders = true }
                 ClickItem(R.string.set_rescan, stringResource(if (scanning) R.string.scanning else R.string.set_rescan_desc)) { vm.rescan() }
+                ClickItem(R.string.backup_title, stringResource(R.string.backup_settings_desc)) { actions.openBackup() }
             }
 
             Section(R.string.set_lockscreen) {
@@ -161,6 +162,7 @@ fun SettingsScreen(
             }
 
             Section(R.string.set_about) {
+                ClickItem(R.string.about_title, stringResource(R.string.about_settings_desc)) { actions.openAbout() }
                 ClickItem(R.string.set_version, BuildConfig.VERSION_NAME) {}
                 ClickItem(R.string.set_licenses, stringResource(R.string.set_licenses_desc)) { showLicenses = true }
             }

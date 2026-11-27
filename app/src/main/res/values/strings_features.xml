@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de las funciones de la versión 1.1 -->
+<resources>
+    <!-- Tu resumen -->
+    <string name="summary_title">Tu resumen</string>
+    <string name="summary_time">Tiempo escuchado</string>
+    <string name="summary_hours">%1$d h %2$d min</string>
+    <string name="summary_plays">Reproducciones</string>
+    <string name="summary_fav_day">Tu día de más música</string>
+    <string name="summary_fav_hour">Tu horario favorito</string>
+    <string name="summary_by_hour">Cuándo escuchas</string>
+    <string name="summary_top_songs">Tus 10 canciones</string>
+    <string name="summary_top_artists">Tus 10 artistas</string>
+    <string name="summary_empty">Escucha algunas canciones y acá vas a ver tus favoritas.</string>
+    <plurals name="plays_count">
+        <item quantity="one">%d vez</item>
+        <item quantity="other">%d veces</item>
+    </plurals>
+
+    <!-- Modo auto y botón rápido -->
+    <string name="car_mode">Modo auto</string>
+    <string name="car_nothing">Nada sonando</string>
+    <string name="tile_tap_to_play">Toca para reproducir</string>
+
+    <!-- Copia de seguridad -->
+    <string name="backup_title">Copia de seguridad</string>
+    <string name="backup_settings_desc">Guarda o restaura playlists, favoritos, letras y ajustes</string>
+    <string name="backup_body">Guarda en un archivo tus playlists, favoritos, letras importadas, estadísticas y ajustes (incluidos los presets del ecualizador). Úsalo para no perder nada si cambias de celular o reinstalas.</string>
+    <string name="backup_export">Exportar copia</string>
+    <string name="backup_import">Restaurar copia</string>
+    <string name="backup_restore">Restaurar</string>
+    <string name="backup_hint">Las canciones se buscan en tu biblioteca por ruta, nombre de archivo o artista y título, así funciona también en otro teléfono.</string>
+    <string name="backup_import_confirm">Se agregan las playlists y favoritos de la copia, y se reemplazan tus ajustes actuales. ¿Continuar?</string>
+    <string name="backup_exported">Copia guardada: %1$d playlists y %2$d favoritos.</string>
+    <string name="backup_restored">Restauradas %1$d playlists y %2$d favoritos.</string>
+    <string name="backup_missing">%1$d canciones de la copia no están en este teléfono.</string>
+    <string name="backup_failed">No se pudo completar: %1$s</string>
+
+    <!-- Editor de etiquetas -->
+    <string name="edit_tags">Editar etiquetas</string>
+    <string name="tags_title">Título</string>
+    <string name="tags_artist">Artista</string>
+    <string name="tags_album">Álbum</string>
+    <string name="tags_change_cover">Cambiar carátula</string>
+    <string name="tags_saved">Cambios guardados en el archivo</string>
+    <string name="tags_error">No se pudieron guardar los cambios.</string>
+    <string name="tags_only_mp3">Por ahora solo se pueden editar archivos MP3.</string>
+    <string name="tags_hint">Los cambios se escriben dentro del archivo MP3. Android te va a pedir permiso para modificarlo.</string>
+
+    <!-- Acerca de -->
+    <string name="about_settings_desc">Autoría, términos y condiciones</string>
+</resources>

@@ -58,6 +58,7 @@ import com.drmusic.player.data.prefs.SettingsRepository
 import com.drmusic.player.ui.common.ArtworkImage
 import com.drmusic.player.ui.player.PlayerViewModel
 import com.drmusic.player.ui.player.SeekBar
+import com.drmusic.player.ui.player.CurrentLyricLine
 import com.drmusic.player.ui.player.rememberArtworkColors
 import com.drmusic.player.ui.theme.AppTheme
 import com.drmusic.player.ui.theme.VisualizerColors
@@ -200,6 +201,8 @@ private fun LockscreenPlayer(
                 )
                 Text(song.title, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 Text(song.artist, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Línea actual de la letra (si la canción tiene letra sincronizada)
+                CurrentLyricLine(vm, song, colors.accent, Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(8.dp))
                 // Barra para adelantar o retroceder la canción sin desbloquear
                 SeekBar(vm, state.durationMs, colors.accent, timeColor = Color.White.copy(alpha = 0.7f))

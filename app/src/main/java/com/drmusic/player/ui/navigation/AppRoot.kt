@@ -79,6 +79,11 @@ import kotlinx.serialization.Serializable
 @Serializable data class FolderRoute(val path: String)
 @Serializable data class GenreRoute(val name: String)
 @Serializable data class PlaylistRoute(val id: Long)
+@Serializable object SummaryRoute
+@Serializable object CarModeRoute
+@Serializable object BackupRoute
+@Serializable object AboutRoute
+@Serializable data class TagEditorRoute(val songId: Long)
 
 /** Pantallas que se agregan en fases posteriores, inyectadas desde MainActivity. */
 class FeatureSlots(
@@ -103,6 +108,7 @@ fun AppRoot(
     val nav = rememberNavController()
     val library: LibraryViewModel = hiltViewModel()
     val player: PlayerViewModel = hiltViewModel()
+    val playlistsVm: com.drmusic.player.ui.playlists.PlaylistsViewModel = hiltViewModel()
     val playerState by player.state.collectAsStateWithLifecycle()
     val libState by library.state.collectAsStateWithLifecycle()
 
@@ -124,6 +130,11 @@ fun AppRoot(
             openSettings = { nav.go(SettingsRoute) },
             openEqualizer = { expanded = false; nav.go(EqualizerRoute) },
             back = { nav.popBackStack() },
+            openSummary = { nav.go(SummaryRoute) },
+            openCarMode = { expanded = false; nav.go(CarModeRoute) },
+            openBackup = { nav.go(BackupRoute) },
+            openAbout = { nav.go(AboutRoute) },
+            openTagEditor = { expanded = false; nav.go(TagEditorRoute(it.id)) },
         )
     }
     val hasMini = playerState.current != null
@@ -182,6 +193,11 @@ fun AppRoot(
                     composable<PlaylistRoute> { entry -> slots.playlistScreen(entry.toRoute<PlaylistRoute>().id) }
                     composable<EqualizerRoute> { slots.equalizerScreen() }
                     composable<SettingsRoute> { slots.settingsScreen() }
+                    composable<SummaryRoute> { com.drmusic.player.ui.summary.SummaryScreen() }
+                    composable<CarModeRoute> { com.drmusic.player.ui.carmode.CarModeScreen(player) }
+                    composable<BackupRoute> { com.drmusic.player.ui.backup.BackupScreen() }
+                    composable<AboutRoute> { com.drmusic.player.ui.about.AboutScreen() }
+                    composable<TagEditorRoute> { entry -> com.drmusic.player.ui.tags.TagEditorScreen(entry.toRoute<TagEditorRoute>().songId) }
                 }
 
                 AnimatedContent(
@@ -199,6 +215,7 @@ fun AppRoot(
                             visualizer = slots.visualizer,
                             favoriteButton = slots.favoriteButton,
                             onSongMenu = { menuSong = it },
+                            onToggleFavorite = { playlistsVm.toggleFavorite(it.mediaId) },
                         )
                     } else {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -223,6 +240,7 @@ fun AppRoot(
                 onAddToPlaylist = { playlistPicker = listOf(song) },
                 onGoAlbum = { expanded = false; actions.openAlbum(song.albumId) },
                 onGoArtist = { expanded = false; actions.openArtist(song.artist) },
+                onEditTags = { actions.openTagEditor(song) },
             )
         }
         playlistPicker?.let { songs -> slots.addToPlaylist(songs) { playlistPicker = null } }

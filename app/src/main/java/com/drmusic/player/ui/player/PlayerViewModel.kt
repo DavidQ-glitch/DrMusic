@@ -25,7 +25,11 @@ class PlayerViewModel @Inject constructor(
     private val connection: PlayerConnection,
     private val sleepTimer: SleepTimer,
     private val settings: SettingsRepository,
+    private val lyrics: com.drmusic.player.data.lyrics.LyricsRepository,
 ) : ViewModel() {
+
+    suspend fun lyricsFor(song: Song) = lyrics.load(song)
+    suspend fun importLyrics(song: Song, uri: android.net.Uri) = lyrics.import(song, uri)
 
     val state: StateFlow<PlayerUiState> = connection.state
     val sleep: StateFlow<SleepTimerState> = sleepTimer.state

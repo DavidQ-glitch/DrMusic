@@ -126,6 +126,13 @@
     <string name="cancel">Cancelar</string>
     <string name="delete">Borrar</string>
 
+    <string name="lyrics">Letra</string>
+    <string name="lyrics_loading">Buscando la letra…</string>
+    <string name="lyrics_none">Esta canción no tiene letra</string>
+    <string name="lyrics_none_body">Dr. Music busca un archivo .lrc con el mismo nombre junto al MP3 o la letra guardada dentro del archivo. También puedes elegir un .lrc a mano.</string>
+    <string name="lyrics_import">Importar .lrc</string>
+    <string name="lyrics_replace">Cambiar</string>
+    <string name="lyrics_invalid">Ese archivo no parece una letra válida</string>
     <string name="lock_open_app">Desbloquear y abrir DrMusic</string>
     <string name="open_visualizer">Visualizador</string>
 

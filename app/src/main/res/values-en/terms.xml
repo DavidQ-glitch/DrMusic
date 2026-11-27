@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_title">About Dr. Music</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_owner">Owned by Jorge Gustavo David Quintana</string>
+    <string name="about_copyright">© 2026 Jorge Gustavo David Quintana. All rights reserved.</string>
+    <string name="about_purpose">Dr. Music is a music player made for recreational, personal and non-commercial use.</string>
+    <string name="terms_title">Terms and conditions</string>
+    <string name="terms_intro">By installing or using Dr. Music you accept the following terms. If you do not agree, do not use the app and uninstall it.</string>
+    <string name="terms_updated">Terms last updated: November 2026.</string>
+
+    <string-array name="terms_titles">
+        <item>Ownership and intellectual property</item>
+        <item>License to use</item>
+        <item>Prohibitions</item>
+        <item>Recreational purpose</item>
+        <item>User content and copyright</item>
+        <item>Misuse</item>
+        <item>Disclaimer of warranties</item>
+        <item>Limitation of liability</item>
+        <item>Files, backups and tag editor</item>
+        <item>Volume and hearing care</item>
+        <item>Use while driving</item>
+        <item>Privacy</item>
+        <item>Updates</item>
+        <item>Third-party software</item>
+        <item>Changes to these terms</item>
+        <item>Severability</item>
+        <item>Governing law and jurisdiction</item>
+        <item>Contact and permissions</item>
+    </string-array>
+
+    <string-array name="terms_bodies">
+        <item>Dr. Music, including its source and compiled code, name, logo, design, interface, texts and other elements, is the exclusive property of Jorge Gustavo David Quintana (the \"Owner\"). All rights reserved. Nothing in these terms transfers any intellectual property rights.</item>
+        <item>The Owner grants the user a personal, free, non-exclusive, non-transferable and revocable license to install and use Dr. Music on their own devices, for recreational, personal and non-commercial purposes only.</item>
+        <item>Unless previously authorized in writing by the Owner, it is forbidden to: sell, rent, sublicense or commercialize the app in any way; reproduce, copy, distribute or publish it, in whole or in part, by any means; modify, decompile, disassemble or reverse engineer it, except as expressly permitted by law; remove or alter authorship and rights notices; and use the Dr. Music name or brand for other products or services.</item>
+        <item>Dr. Music was created for recreational and entertainment purposes. It is not intended for professional, commercial, public broadcasting or critical use, and must not be used to provide music for venues, events or broadcasts.</item>
+        <item>Dr. Music only plays audio files the user already has on their device. The app does not offer, download, sell or distribute music. The user is solely responsible for holding the necessary rights or licenses for the music and files they play, edit, import or export, and for complying with applicable copyright laws.</item>
+        <item>The Owner is not responsible for any improper, unlawful, abusive use or use contrary to these terms of the app by the user or third parties, including its use with content that infringes third-party rights. The user agrees to hold the Owner harmless from any claim arising from such use.</item>
+        <item>The app is provided \"as is\" and \"as available\", without warranties of any kind, express or implied, including uninterrupted or error-free operation, compatibility with a given device, sound quality or fitness for a particular purpose.</item>
+        <item>To the maximum extent permitted by law, the Owner shall not be liable for direct, indirect, incidental or consequential damages; loss of or damage to data, files or music; device failures or damage; battery, storage or mobile data usage; or any other harm arising from the use of, or inability to use, the app.</item>
+        <item>Some features modify or create files, such as the tag editor, lyrics import and backup restore. Before using them, keeping a backup of your music and data is recommended. The user is responsible for the changes they make to their files.</item>
+        <item>Extra volume, auto-leveling and the equalizer can raise the sound level above normal. Listening at high volume for long periods can permanently damage hearing. The user is responsible for using these features in moderation.</item>
+        <item>Car mode is meant to reduce distractions but does not replace attention to driving. Do not handle your phone while driving and always obey traffic laws. The Owner is not responsible for accidents, violations or damages occurring while driving.</item>
+        <item>Dr. Music does not collect, sell or share personal data, and includes no ads or tracking. The library, playlists, lyrics, statistics and settings are stored only on the device. The only internet connection is checking for and downloading the app\'s own updates from GitHub.</item>
+        <item>Updates are downloaded from the official repository and verified before installation. The Owner may publish, change or discontinue versions and features at any time without prior notice.</item>
+        <item>Dr. Music uses open source libraries governed by their own licenses, listed under \"Open source licenses\". Those licenses apply only to those components and not to the app as a whole.</item>
+        <item>The Owner may change these terms at any time. The current version is the one shown on this screen, and continued use of the app means acceptance of the updated terms.</item>
+        <item>If any clause of these terms is held invalid or unenforceable, the remaining clauses remain in effect.</item>
+        <item>These terms are governed by the laws of the Argentine Republic. Any dispute shall be submitted to the competent ordinary courts of the Autonomous City of Buenos Aires, unless consumer protection rules provide otherwise.</item>
+        <item>To request permission to use, distribute or reproduce the app, or for any question about these terms, contact the Owner through the official repository: github.com/DavidQ-glitch/DrMusic.</item>
+    </string-array>
+</resources>

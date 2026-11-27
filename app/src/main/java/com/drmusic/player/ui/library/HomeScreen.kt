@@ -8,6 +8,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -63,6 +64,7 @@ fun HomeScreen(
             title = { BrandTitle() },
             actions = {
                 IconButton(onClick = actions.openSearch) { Icon(Icons.Rounded.Search, stringResource(R.string.search)) }
+                IconButton(onClick = actions.openCarMode) { Icon(Icons.Rounded.DirectionsCar, stringResource(R.string.car_mode)) }
                 IconButton(onClick = actions.openEqualizer) { Icon(Icons.Rounded.Equalizer, stringResource(R.string.equalizer)) }
                 IconButton(onClick = actions.openSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
             },

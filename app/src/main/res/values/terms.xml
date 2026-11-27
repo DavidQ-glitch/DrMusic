@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Acerca de Dr. Music: autoría y términos y condiciones de uso. -->
+<resources>
+    <string name="about_title">Acerca de Dr. Music</string>
+    <string name="about_version">Versión %1$s</string>
+    <string name="about_owner">Propiedad de Jorge Gustavo David Quintana</string>
+    <string name="about_copyright">© 2026 Jorge Gustavo David Quintana. Todos los derechos reservados.</string>
+    <string name="about_purpose">Dr. Music es un reproductor de música creado con fines recreativos y para uso personal, no comercial.</string>
+    <string name="terms_title">Términos y condiciones</string>
+    <string name="terms_intro">Al instalar o usar Dr. Music aceptas los siguientes términos. Si no estás de acuerdo, no uses la aplicación y desinstálala.</string>
+    <string name="terms_updated">Última actualización de los términos: noviembre de 2026.</string>
+
+    <string-array name="terms_titles">
+        <item>Titularidad y propiedad intelectual</item>
+        <item>Licencia de uso</item>
+        <item>Prohibiciones</item>
+        <item>Fines recreativos</item>
+        <item>Contenido del usuario y derechos de autor</item>
+        <item>Uso indebido</item>
+        <item>Exención de garantías</item>
+        <item>Limitación de responsabilidad</item>
+        <item>Archivos, copias de seguridad y editor de etiquetas</item>
+        <item>Volumen y cuidado de la audición</item>
+        <item>Uso mientras se conduce</item>
+        <item>Privacidad</item>
+        <item>Actualizaciones</item>
+        <item>Software de terceros</item>
+        <item>Modificaciones de los términos</item>
+        <item>Divisibilidad</item>
+        <item>Ley aplicable y jurisdicción</item>
+        <item>Contacto y autorizaciones</item>
+    </string-array>
+
+    <string-array name="terms_bodies">
+        <item>Dr. Music, incluidos su código fuente y compilado, su nombre, logotipo, diseño, interfaz, textos y demás elementos, es propiedad exclusiva de Jorge Gustavo David Quintana (el \"Titular\"). Todos los derechos están reservados. Ninguna disposición de estos términos implica una cesión de derechos de propiedad intelectual.</item>
+        <item>El Titular otorga al usuario una licencia personal, gratuita, no exclusiva, intransferible y revocable para instalar y usar Dr. Music en sus propios dispositivos, únicamente con fines recreativos, personales y no comerciales.</item>
+        <item>Queda prohibido, salvo autorización previa y por escrito del Titular: vender, alquilar, sublicenciar o comercializar la aplicación de cualquier forma; reproducirla, copiarla, distribuirla o publicarla, total o parcialmente, por cualquier medio; modificarla, descompilarla, desensamblarla o aplicarle ingeniería inversa, salvo lo que la ley permita expresamente; quitar o alterar los avisos de autoría y derechos; y usar el nombre o la marca Dr. Music para otros productos o servicios.</item>
+        <item>Dr. Music fue creada con fines recreativos y de entretenimiento. No está pensada para usos profesionales, comerciales, de difusión pública ni críticos, y no debe utilizarse para musicalizar locales, eventos o emisiones.</item>
+        <item>Dr. Music solo reproduce archivos de audio que el usuario ya tiene en su dispositivo. La aplicación no ofrece, descarga, vende ni distribuye música. El usuario es el único responsable de contar con los derechos o licencias necesarios sobre la música y los archivos que reproduce, edita, importa o exporta, y de cumplir con las leyes de derechos de autor aplicables.</item>
+        <item>El Titular no se responsabiliza por el uso indebido, ilícito, abusivo o contrario a estos términos que el usuario o terceros hagan de la aplicación, incluido su uso con contenido que infrinja derechos de terceros. El usuario se compromete a mantener indemne al Titular frente a cualquier reclamo derivado de dicho uso.</item>
+        <item>La aplicación se proporciona \"tal cual\" y \"según disponibilidad\", sin garantías de ningún tipo, expresas o implícitas, incluidas las de funcionamiento ininterrumpido o libre de errores, compatibilidad con un dispositivo determinado, calidad de sonido o adecuación a un fin particular.</item>
+        <item>En la máxima medida permitida por la ley, el Titular no será responsable por daños directos, indirectos, incidentales o consecuentes; pérdida o daño de datos, archivos o música; fallas o daños en el dispositivo; consumo de batería, almacenamiento o datos móviles; ni por cualquier otro perjuicio derivado del uso o de la imposibilidad de uso de la aplicación.</item>
+        <item>Algunas funciones modifican o crean archivos, como el editor de etiquetas, la importación de letras y la restauración de copias de seguridad. Antes de usarlas, se recomienda tener un respaldo de tu música y de tus datos. El usuario asume la responsabilidad por los cambios que realice sobre sus archivos.</item>
+        <item>El volumen extra, el nivelador y el ecualizador pueden aumentar el nivel sonoro por encima de lo habitual. Escuchar a volumen alto durante períodos prolongados puede dañar la audición de forma permanente. El usuario es responsable de usar estas funciones con moderación.</item>
+        <item>El modo auto está pensado para reducir distracciones, pero no reemplaza la atención al manejo. No manipules el teléfono mientras conduces y respeta en todo momento las leyes de tránsito. El Titular no se responsabiliza por accidentes, infracciones o daños ocurridos durante la conducción.</item>
+        <item>Dr. Music no recopila, vende ni comparte datos personales, y no incluye publicidad ni rastreo. La biblioteca, las playlists, las letras, las estadísticas y los ajustes se guardan solo en el dispositivo. La única conexión a internet es la búsqueda y descarga de actualizaciones de la propia aplicación desde GitHub.</item>
+        <item>Las actualizaciones se descargan desde el repositorio oficial y se verifican antes de instalarse. El Titular puede publicar, modificar o discontinuar versiones y funciones en cualquier momento y sin obligación de aviso previo.</item>
+        <item>Dr. Music utiliza bibliotecas de código abierto que se rigen por sus propias licencias, detalladas en \"Licencias de código abierto\". Esas licencias se aplican únicamente a dichos componentes y no a la aplicación en su conjunto.</item>
+        <item>El Titular puede modificar estos términos en cualquier momento. La versión vigente es la que figura en esta pantalla, y el uso continuado de la aplicación implica la aceptación de los términos actualizados.</item>
+        <item>Si alguna cláusula de estos términos fuera declarada inválida o inaplicable, las demás seguirán vigentes.</item>
+        <item>Estos términos se rigen por las leyes de la República Argentina. Cualquier controversia se someterá a los tribunales ordinarios competentes de la Ciudad Autónoma de Buenos Aires, salvo que la normativa de defensa del consumidor disponga otra cosa.</item>
+        <item>Para solicitar autorizaciones de uso, distribución o reproducción, o para cualquier consulta sobre estos términos, comunícate con el Titular a través del repositorio oficial: github.com/DavidQ-glitch/DrMusic.</item>
+    </string-array>
+</resources>

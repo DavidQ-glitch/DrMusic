@@ -43,6 +43,13 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
@@ -97,6 +104,7 @@ fun NowPlayingScreen(
     visualizer: @Composable (Modifier, @Composable (Modifier, androidx.compose.ui.graphics.Shape) -> Unit) -> Unit,
     favoriteButton: @Composable (Song) -> Unit,
     onSongMenu: (Song) -> Unit,
+    onToggleFavorite: (Song) -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val sleep by vm.sleep.collectAsStateWithLifecycle()
@@ -114,6 +122,7 @@ fun NowPlayingScreen(
     var showSleep by remember { mutableStateOf(false) }
     var showSpeed by remember { mutableStateOf(false) }
     var showVolume by remember { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(false) }
     val drag = remember { mutableFloatStateOf(0f) }
 
     BackHandler(onBack = onCollapse)
@@ -160,16 +169,44 @@ fun NowPlayingScreen(
                 val artScale by animateFloatAsState(
                     if (state.isPlaying) 1f else 0.88f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "artScale",
                 )
-                visualizer(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) { m, shape ->
-                    ArtworkImage(
-                        song,
-                        m
-                            .scale(artScale)
-                            .shadow(32.dp, shape, ambientColor = accent, spotColor = accent)
-                            .sharedElement(rememberSharedContentState("artwork"), animated),
-                        size = null,
-                        shape = shape,
-                    )
+                // Gestos: deslizar a los lados = cambiar de canción · doble toque = favorito
+                val swipe = remember { mutableFloatStateOf(0f) }
+                var heartTick by remember { mutableIntStateOf(0) }
+                Box(
+                    Modifier.weight(1f).fillMaxWidth()
+                        .pointerInput(song.id) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    when {
+                                        swipe.floatValue < -SWIPE_PX -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.next() }
+                                        swipe.floatValue > SWIPE_PX -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.previous() }
+                                    }
+                                    swipe.floatValue = 0f
+                                },
+                                onDragCancel = { swipe.floatValue = 0f },
+                            ) { _, dx -> swipe.floatValue += dx }
+                        }
+                        .pointerInput(song.id) {
+                            detectTapGestures(onDoubleTap = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onToggleFavorite(song)
+                                heartTick++
+                            })
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    visualizer(Modifier.fillMaxSize().padding(vertical = 8.dp)) { m, shape ->
+                        ArtworkImage(
+                            song,
+                            m
+                                .scale(artScale)
+                                .shadow(32.dp, shape, ambientColor = accent, spotColor = accent)
+                                .sharedElement(rememberSharedContentState("artwork"), animated),
+                            size = null,
+                            shape = shape,
+                        )
+                    }
+                    HeartBurst(heartTick)
                 }
 
                 // Título / artista / favorito
@@ -246,6 +283,7 @@ fun NowPlayingScreen(
                     IconButton(onClick = { showVolume = true }) {
                         Icon(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.volume_boost_title))
                     }
+                    IconButton(onClick = { showLyrics = true }) { Icon(Icons.Rounded.Lyrics, stringResource(R.string.lyrics)) }
                     IconButton(onClick = { showQueue = true }) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.queue)) }
                 }
             }
@@ -256,6 +294,24 @@ fun NowPlayingScreen(
     if (showSleep) SleepTimerDialog(vm) { showSleep = false }
     if (showSpeed) SpeedDialog(vm) { showSpeed = false }
     if (showVolume) com.drmusic.player.ui.equalizer.VolumeBoostDialog(onDismiss = { showVolume = false })
+    if (showLyrics) LyricsSheet(vm, song, accent) { showLyrics = false }
+}
+
+private const val SWIPE_PX = 120f
+
+/** Corazón que aparece y se desvanece sobre la carátula al hacer doble toque. */
+@Composable
+private fun HeartBurst(tick: Int) {
+    if (tick == 0) return
+    val anim = remember(tick) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(tick) { anim.snapTo(0f); anim.animateTo(1f, androidx.compose.animation.core.tween(700)) }
+    val t = anim.value
+    if (t >= 1f) return
+    Icon(
+        Icons.Rounded.Favorite, null,
+        tint = Color(0xFFFF4D6D).copy(alpha = (1f - t).coerceIn(0f, 1f)),
+        modifier = Modifier.size(120.dp).scale(0.6f + t * 0.8f),
+    )
 }
 
 @Composable

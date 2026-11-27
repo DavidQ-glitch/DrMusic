@@ -66,6 +66,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var sleepTimer: SleepTimer
     @Inject lateinit var audioTap: AudioTap
     @Inject lateinit var hooks: PlaybackHooks
+    @Inject lateinit var listeningStats: com.drmusic.player.data.stats.ListeningStatsRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var player: ExoPlayer
@@ -177,6 +178,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         runCatching { unregisterReceiver(screenOffReceiver) }
         saveResumeBlocking()
+        kotlinx.coroutines.runBlocking { listeningStats.flush() }
         hooks.onPlayerReleased()
         crossfade.release()
         scope.cancel()
@@ -261,6 +263,20 @@ class PlaybackService : MediaLibraryService() {
             while (isActive) {
                 delay(15_000)
                 if (player.isPlaying) saveResume()
+            }
+        }
+        // Tiempo escuchado para "Tu resumen": suma solo mientras suena, guarda cada minuto
+        scope.launch {
+            var last = SystemClock.elapsedRealtime()
+            var sinceFlush = 0L
+            while (isActive) {
+                delay(5_000)
+                val now = SystemClock.elapsedRealtime()
+                val elapsed = (now - last).coerceIn(0, 10_000)
+                last = now
+                if (player.isPlaying) listeningStats.add(elapsed)
+                sinceFlush += elapsed
+                if (sinceFlush >= 60_000 || !player.isPlaying) { listeningStats.flush(); sinceFlush = 0 }
             }
         }
     }

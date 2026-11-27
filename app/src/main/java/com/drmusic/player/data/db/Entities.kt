@@ -40,6 +40,11 @@ data class PlayStatEntity(
     @ColumnInfo(name = "last_played") val lastPlayed: Long,
 )
 
+data class MediaPlayCount(
+    @ColumnInfo(name = "media_id") val mediaId: String,
+    @ColumnInfo(name = "play_count") val playCount: Int,
+)
+
 data class PlaylistSummary(
     val id: Long,
     val name: String,

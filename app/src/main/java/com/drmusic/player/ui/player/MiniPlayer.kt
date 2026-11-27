@@ -68,6 +68,7 @@ fun MiniPlayer(
     val colors = rememberArtworkColors(song)
     val haptic = LocalHapticFeedback.current
     val dragged = remember { mutableFloatStateOf(0f) }
+    val swiped = remember { mutableFloatStateOf(0f) }
 
     with(shared) {
         Column(
@@ -88,6 +89,18 @@ fun MiniPlayer(
                     orientation = Orientation.Vertical,
                     state = rememberDraggableState { dragged.floatValue += it },
                     onDragStopped = { if (dragged.floatValue < -40f) onExpand(); dragged.floatValue = 0f },
+                )
+                // Deslizar a los lados = siguiente / anterior
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    state = rememberDraggableState { swiped.floatValue += it },
+                    onDragStopped = {
+                        when {
+                            swiped.floatValue < -100f -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.next() }
+                            swiped.floatValue > 100f -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.previous() }
+                        }
+                        swiped.floatValue = 0f
+                    },
                 ),
         ) {
             Row(Modifier.height(MiniPlayerHeight - 4.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {

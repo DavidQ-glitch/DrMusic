@@ -160,7 +160,7 @@ fun PlaylistsTab(vm: PlaylistsViewModel = hiltViewModel()) {
                 Text(stringResource(card.label), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        item(key = "actions", span = { GridItemSpan(maxLineSpan) }) {
+        item(key = "actions", span = { GridItemSpan(maxLineSpan) }) { Column {
             Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FilledTonalButton(onClick = { creating = true }) {
                     Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
@@ -171,7 +171,11 @@ fun PlaylistsTab(vm: PlaylistsViewModel = hiltViewModel()) {
                     Text(stringResource(R.string.import_m3u))
                 }
             }
-        }
+            FilledTonalButton(onClick = actions.openSummary, modifier = Modifier.padding(bottom = 8.dp)) {
+                Icon(Icons.AutoMirrored.Rounded.TrendingUp, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.summary_title), fontWeight = FontWeight.Bold)
+            }
+        } }
         items(playlists, key = { "p" + it.id }) { p ->
             Column(Modifier.clip(MaterialTheme.shapes.medium).clickable { actions.openPlaylist(p.id) }) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f)) {

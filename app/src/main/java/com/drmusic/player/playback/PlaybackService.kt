@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.drmusic.player.ui.lockscreen.LockscreenActivity
+import com.drmusic.player.ui.lockscreen.LockscreenGate
 import com.drmusic.player.ui.lockscreen.PlayerLaunchActivity
 import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
@@ -123,7 +124,9 @@ class PlaybackService : MediaLibraryService() {
         }
         crossfade.start()
         ContextCompat.registerReceiver(
-            this, screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED,
+            this, screenOffReceiver,
+            IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         observeSleepTimer()
         startResumeSaver()
@@ -143,8 +146,11 @@ class PlaybackService : MediaLibraryService() {
      */
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (!settings.lockscreenPlayer || !player.isPlaying) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !Settings.canDrawOverlays(context)) return
+            // Al desbloquear, se olvida que el usuario cerró el visualizador con la X
+            if (intent.action == Intent.ACTION_USER_PRESENT) { LockscreenGate.onUnlocked(); return }
+            val canDraw = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(context)
+            if (!LockscreenGate.shouldLaunch(settings.lockscreenPlayer, player.isPlaying, canDraw)) return
+            // Se abre "dormido": NO enciende la pantalla, se ve cuando el usuario la prende
             runCatching {
                 startActivity(
                     Intent(context, LockscreenActivity::class.java)

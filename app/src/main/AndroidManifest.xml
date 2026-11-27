@@ -64,7 +64,6 @@
             android:launchMode="singleInstance"
             android:taskAffinity="com.drmusic.player.lockscreen"
             android:showWhenLocked="true"
-            android:turnScreenOn="true"
             android:theme="@style/Theme.DrMusic" />
 
         <service

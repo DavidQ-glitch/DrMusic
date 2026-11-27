@@ -83,10 +83,9 @@ class LockscreenActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
-            setTurnScreenOn(true)
         } else {
             @Suppress("DEPRECATION")
-            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         }
         enableEdgeToEdge()
         setContent {
@@ -94,11 +93,27 @@ class LockscreenActivity : ComponentActivity() {
             DrMusicTheme(s?.theme ?: AppTheme.NEON, s?.visualizerColors ?: VisualizerColors.THEME) {
                 LockscreenPlayer(
                     style = s?.lockscreenVisualizerStyle ?: VisualizerStyle.NEON_PEAKS,
-                    onClose = ::finishAndRemoveTask,
+                    onClose = ::closeUntilUnlock,
                     onUnlock = ::unlock,
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        LockscreenGate.isShowing = true
+    }
+
+    override fun onDestroy() {
+        LockscreenGate.isShowing = false
+        super.onDestroy()
+    }
+
+    /** X: queda solo el reproductor minimizado del sistema hasta desbloquear el teléfono. */
+    private fun closeUntilUnlock() {
+        LockscreenGate.onClosedByUser()
+        finishAndRemoveTask()
     }
 
     private fun unlock() {

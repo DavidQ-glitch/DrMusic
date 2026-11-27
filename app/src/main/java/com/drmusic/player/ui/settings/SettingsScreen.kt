@@ -94,6 +94,8 @@ fun SettingsScreen(
     var showSpeed by remember { mutableStateOf(false) }
     var showOverlayInfo by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
+    var editingName by remember { mutableStateOf(false) }
+    var pickingAvatar by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -103,6 +105,8 @@ fun SettingsScreen(
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current + 24.dp)) {
 
             Section(R.string.set_appearance) {
+                ClickItem(R.string.set_your_name, s.userName.ifBlank { stringResource(R.string.set_your_name_empty) }) { editingName = true }
+                ClickItem(R.string.profile_picture, stringResource(R.string.profile_picture_desc)) { pickingAvatar = true }
                 Label(R.string.set_theme)
                 ThemePicker(s.theme, vm::setTheme)
                 Label(R.string.set_bottom_bar)
@@ -186,6 +190,12 @@ fun SettingsScreen(
             }) { Text(stringResource(R.string.open_settings)) }
         },
         dismissButton = { TextButton(onClick = { showOverlayInfo = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    if (pickingAvatar) com.drmusic.player.ui.profile.AvatarPickerSheet(onDismiss = { pickingAvatar = false })
+    if (editingName) com.drmusic.player.ui.greeting.NamePromptDialog(
+        initial = s.userName,
+        onSave = { vm.setUserName(it); editingName = false },
+        onSkip = { editingName = false },
     )
     if (showLicenses) AlertDialog(
         onDismissRequest = { showLicenses = false },

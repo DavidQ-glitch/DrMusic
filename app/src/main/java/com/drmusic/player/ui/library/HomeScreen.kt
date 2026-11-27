@@ -22,6 +22,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -51,6 +58,7 @@ enum class LibraryTab(val label: Int) {
 fun HomeScreen(
     vm: LibraryViewModel,
     playlistsTab: @Composable () -> Unit,
+    userName: String = "",
 ) {
     val actions = LocalAppActions.current
     val state by vm.state.collectAsStateWithLifecycle()
@@ -58,9 +66,19 @@ fun HomeScreen(
     val tabs = LibraryTab.entries
     val pager = rememberPagerState { tabs.size }
     val scope = rememberCoroutineScope()
+    val profileVm: com.drmusic.player.ui.profile.ProfileViewModel = hiltViewModel()
+    val profile by profileVm.profile.collectAsStateWithLifecycle()
+    var pickingAvatar by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
+            // Imagen de perfil: tocarla permite cambiarla
+            navigationIcon = {
+                com.drmusic.player.ui.profile.ProfileAvatar(
+                    profile, 38.dp,
+                    Modifier.padding(start = 12.dp, end = 4.dp).clickable { pickingAvatar = true },
+                )
+            },
             title = { BrandTitle() },
             actions = {
                 IconButton(onClick = actions.openSearch) { Icon(Icons.Rounded.Search, stringResource(R.string.search)) }
@@ -70,6 +88,9 @@ fun HomeScreen(
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
+        // Saludo del día con tu nombre (se recoge solo a los pocos segundos)
+        com.drmusic.player.ui.greeting.GreetingBanner(profile.name.ifBlank { userName }, profile)
+        if (pickingAvatar) com.drmusic.player.ui.profile.AvatarPickerSheet(onDismiss = { pickingAvatar = false })
         PrimaryScrollableTabRow(
             selectedTabIndex = pager.currentPage,
             containerColor = Color.Transparent,
@@ -106,11 +127,16 @@ fun HomeScreen(
 
 @Composable
 private fun BrandTitle() {
-    val brush = Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary))
+    // "Dr." con el color principal del tema y "Music" con el degradado secundario → terciario:
+    // cambia solo al elegir otro tema en Ajustes
+    val scheme = MaterialTheme.colorScheme
+    val accent = Brush.linearGradient(listOf(scheme.primary, scheme.primary.copy(alpha = 0.85f)))
+    val rest = Brush.linearGradient(listOf(scheme.secondary, scheme.tertiary))
     Text(
         buildAnnotatedString {
-            withStyle(SpanStyle(brush = brush, fontWeight = FontWeight.Black)) { append("Dr") }
-            withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append("Music") }
+            withStyle(SpanStyle(brush = accent, fontWeight = FontWeight.Black)) { append("Dr.") }
+            append(" ")
+            withStyle(SpanStyle(brush = rest, fontWeight = FontWeight.Black)) { append("Music") }
         },
         style = MaterialTheme.typography.headlineSmall,
     )

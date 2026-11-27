@@ -40,4 +40,5 @@ class SettingsViewModel @Inject constructor(
     fun setLockscreenVisualizer(s: VisualizerStyle) = viewModelScope.launch { repo.setLockscreenVisualizerStyle(s) }
     fun setCheckUpdates(v: Boolean) = viewModelScope.launch { repo.setCheckUpdatesOnStart(v) }
     fun rescan() = viewModelScope.launch { library.refresh() }
+    fun setUserName(name: String) = viewModelScope.launch { repo.setUserName(name) }
 }

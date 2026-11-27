@@ -34,6 +34,10 @@ data class AppSettings(
     val minDurationSec: Int = 30,
     val lockscreenPlayer: Boolean = false,
     val bottomBarStyle: BottomBarStyle = BottomBarStyle.SOLID,
+    val userName: String = "",
+    val namePromptDone: Boolean = false,
+    /** "" = sin imagen, "a:N" = avatar N, "photo" = foto propia. */
+    val avatar: String = "",
     val visualizerColors: VisualizerColors = VisualizerColors.GALAXY,
     val visualizerLayout: VisualizerLayout = VisualizerLayout.FLOATING,
     val lockscreenVisualizerLayout: VisualizerLayout = VisualizerLayout.AROUND_ART,
@@ -73,6 +77,9 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val MIN_DURATION = intPreferencesKey("min_duration_sec")
         val LOCKSCREEN = booleanPreferencesKey("lockscreen_player")
         val BOTTOM_BAR = stringPreferencesKey("bottom_bar_style")
+        val USER_NAME = stringPreferencesKey("user_name")
+        val NAME_PROMPT_DONE = booleanPreferencesKey("name_prompt_done")
+        val AVATAR = stringPreferencesKey("avatar")
         val VIS_COLORS = stringPreferencesKey("visualizer_colors")
         val VIS_LAYOUT = stringPreferencesKey("visualizer_layout")
         val LOCK_VIS_LAYOUT = stringPreferencesKey("lockscreen_visualizer_layout")
@@ -109,6 +116,9 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             minDurationSec = p[K.MIN_DURATION] ?: 30,
             lockscreenPlayer = p[K.LOCKSCREEN] ?: false,
             bottomBarStyle = enumOrDefault(BottomBarStyle.entries.toTypedArray(), p[K.BOTTOM_BAR], BottomBarStyle.SOLID),
+            userName = p[K.USER_NAME].orEmpty(),
+            namePromptDone = p[K.NAME_PROMPT_DONE] ?: false,
+            avatar = p[K.AVATAR].orEmpty(),
             visualizerColors = VisualizerColors.fromName(p[K.VIS_COLORS], VisualizerColors.GALAXY),
             visualizerLayout = enumOrDefault(VisualizerLayout.entries.toTypedArray(), p[K.VIS_LAYOUT], VisualizerLayout.FLOATING),
             lockscreenVisualizerLayout = enumOrDefault(VisualizerLayout.entries.toTypedArray(), p[K.LOCK_VIS_LAYOUT], VisualizerLayout.AROUND_ART),
@@ -160,6 +170,9 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setMinDuration(sec: Int) = store.edit { it[K.MIN_DURATION] = sec.coerceIn(0, 300) }
     suspend fun setLockscreenPlayer(v: Boolean) = store.edit { it[K.LOCKSCREEN] = v }
     suspend fun setBottomBarStyle(s: BottomBarStyle) = store.edit { it[K.BOTTOM_BAR] = s.name }
+    /** Guarda el nombre (vacío = sin nombre) y marca que ya no hay que preguntarlo. */
+    suspend fun setUserName(name: String) = store.edit { it[K.USER_NAME] = name.trim().take(30); it[K.NAME_PROMPT_DONE] = true }
+    suspend fun setAvatar(a: String) = store.edit { it[K.AVATAR] = a }
     suspend fun setVisualizerColors(c: VisualizerColors) = store.edit { it[K.VIS_COLORS] = c.name }
     suspend fun setVisualizerLayout(l: VisualizerLayout) = store.edit { it[K.VIS_LAYOUT] = l.name }
     suspend fun setLockscreenVisualizerLayout(l: VisualizerLayout) = store.edit { it[K.LOCK_VIS_LAYOUT] = l.name }

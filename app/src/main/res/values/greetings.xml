@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saludos diarios: se elige uno por día (dos días seguidos nunca repiten). -->
+<resources>
+    <string-array name="greetings_named">
+        <item>Bienvenido, %1$s. Tu música te espera</item>
+        <item>%1$s, ¿qué vamos a escuchar hoy?</item>
+        <item>¡Hola, %1$s! Que suene lo mejor</item>
+        <item>%1$s, hoy es un gran día para subir el volumen</item>
+        <item>Qué bueno verte, %1$s. ¿Arrancamos?</item>
+        <item>%1$s, tu playlist favorita te está extrañando</item>
+        <item>¡Volviste, %1$s! La música no para</item>
+        <item>%1$s, elegí el tema y del resto me ocupo yo</item>
+        <item>Hola, %1$s. Hoy suena distinto</item>
+        <item>%1$s, la banda de sonido de tu día empieza acá</item>
+        <item>Buenas, %1$s. ¿Algo tranqui o algo para mover?</item>
+        <item>%1$s, ponete los auriculares que esto se pone bueno</item>
+        <item>¡Hola de nuevo, %1$s! Tus canciones están listas</item>
+        <item>%1$s, que cada canción de hoy valga la pena</item>
+        <item>Te estábamos esperando, %1$s</item>
+        <item>%1$s, hoy toca descubrir algo que hace rato no escuchás</item>
+        <item>Bienvenido a casa, %1$s. Dale play</item>
+        <item>%1$s, la música arregla cualquier día</item>
+        <item>¡%1$s! El ecualizador ya está calentando</item>
+        <item>%1$s, tu música, tus reglas</item>
+        <item>Hola, %1$s. Que el ritmo te acompañe hoy</item>
+    </string-array>
+
+    <string-array name="greetings_plain">
+        <item>Bienvenido. Tu música te espera</item>
+        <item>¿Qué vamos a escuchar hoy?</item>
+        <item>¡Hola! Que suene lo mejor</item>
+        <item>Hoy es un gran día para subir el volumen</item>
+        <item>¿Arrancamos con un buen tema?</item>
+        <item>Tu playlist favorita te está extrañando</item>
+        <item>La banda de sonido de tu día empieza acá</item>
+        <item>¿Algo tranqui o algo para mover?</item>
+        <item>Tus canciones están listas</item>
+        <item>Que cada canción de hoy valga la pena</item>
+        <item>Hoy toca descubrir algo que hace rato no escuchás</item>
+        <item>La música arregla cualquier día</item>
+        <item>Tu música, tus reglas</item>
+        <item>Que el ritmo te acompañe hoy</item>
+    </string-array>
+
+    <string name="name_prompt_title">¿Cómo te llamás?</string>
+    <string name="name_prompt_body">Así Dr. Music te saluda por tu nombre cada vez que la abrís. Podés cambiarlo cuando quieras en Ajustes.</string>
+    <string name="name_prompt_hint">Tu nombre</string>
+    <string name="name_prompt_skip">Ahora no</string>
+    <string name="set_your_name">Tu nombre</string>
+    <string name="profile_picture">Imagen de perfil</string>
+    <string name="profile_picture_desc">Elegí un avatar o usá una foto tuya</string>
+    <string name="profile_choose">Elegí tu avatar</string>
+    <string name="profile_use_photo">Usar una foto mía</string>
+    <string name="set_your_name_empty">Sin nombre (saludo genérico)</string>
+</resources>

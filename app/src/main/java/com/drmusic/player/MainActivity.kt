@@ -70,7 +70,9 @@ class MainActivity : ComponentActivity() {
                         })
                     } else {
                         val slots = remember { featureSlots() }
-                        AppRoot(hasAudioPermission = hasPermission, slots = slots, bottomBarStyle = s.bottomBarStyle)
+                        AppRoot(hasAudioPermission = hasPermission, slots = slots, bottomBarStyle = s.bottomBarStyle, userName = s.userName)
+                        // Primera vez: pedir el nombre para el saludo diario (se puede saltear)
+                        if (!s.namePromptDone) com.drmusic.player.ui.profile.ProfileSetupDialog(onDone = {})
                         val updates: UpdateViewModel = hiltViewModel(this@MainActivity)
                         LaunchedEffect(Unit) { updates.autoCheck() }
                         UpdateDialog(updates)

@@ -104,6 +104,7 @@ fun AppRoot(
     hasAudioPermission: Boolean,
     slots: FeatureSlots,
     bottomBarStyle: BottomBarStyle = BottomBarStyle.SOLID,
+    userName: String = "",
 ) {
     val nav = rememberNavController()
     val library: LibraryViewModel = hiltViewModel()
@@ -160,7 +161,7 @@ fun AppRoot(
                     popExitTransition = { slideOutHorizontally(tween(300)) { it / 6 } + fadeOut(tween(250)) },
                 ) {
                     composable<HomeRoute> {
-                        if (hasAudioPermission) HomeScreen(library, slots.playlistsTab) else PermissionNeeded()
+                        if (hasAudioPermission) HomeScreen(library, slots.playlistsTab, userName) else PermissionNeeded()
                     }
                     composable<SearchRoute> { SearchScreen(library) }
                     composable<AlbumRoute> { entry ->

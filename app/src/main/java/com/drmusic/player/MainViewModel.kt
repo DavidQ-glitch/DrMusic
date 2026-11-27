@@ -17,6 +17,7 @@ class MainViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
     fun finishOnboarding() = viewModelScope.launch { settingsRepository.setOnboardingDone() }
+    fun setUserName(name: String) = viewModelScope.launch { settingsRepository.setUserName(name) }
 
     /** null mientras DataStore carga: el splash se mantiene visible hasta entonces. */
     val settings: StateFlow<AppSettings?> = settingsRepository.settings

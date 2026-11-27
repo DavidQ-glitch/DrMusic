@@ -31,6 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -74,8 +77,14 @@ fun QueueSheet(vm: PlayerViewModel, accent: Color, onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Text(
-            stringResource(R.string.queue), style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            stringResource(R.string.queue_order), style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+        )
+        val remaining = (items.size - state.currentIndex - 1).coerceAtLeast(0)
+        Text(
+            pluralStringResource(R.plurals.queue_remaining, remaining, remaining),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
         )
         LazyColumn(state = listState, modifier = Modifier.fillMaxHeight(0.85f)) {
             itemsIndexed(items, key = { _, e -> e.key }) { index, entry ->
@@ -106,7 +115,21 @@ fun QueueSheet(vm: PlayerViewModel, accent: Color, onDismiss: () -> Unit) {
                             onMore = {},
                             modifier = Modifier
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                // Las que ya sonaron quedan atenuadas; las que siguen, en orden de reproducción
+                                .alpha(if (index < state.currentIndex) 0.45f else 1f)
                                 .then(if (isDragging) Modifier.shadow(12.dp, ambientColor = accent) else Modifier),
+                            leading = {
+                                Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+                                    val pos = index - state.currentIndex
+                                    Text(
+                                        when { pos == 0 -> "▶"; pos > 0 -> pos.toString(); else -> "·" },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (pos == 0) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                                com.drmusic.player.ui.common.ArtworkImage(entry.song, size = 44.dp)
+                            },
                             trailing = {
                                 IconButton(
                                     onClick = {},

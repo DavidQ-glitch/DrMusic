@@ -42,5 +42,27 @@
     <string name="tags_only_mp3">For now only MP3 files can be edited.</string>
     <string name="tags_hint">Changes are written inside the MP3 file. Android will ask for permission to modify it.</string>
 
+    <string name="dup_title">Already in the playlist</string>
+    <string name="dup_one">“%1$s” is already in “%2$s”.</string>
+    <string name="dup_many">%1$d of these songs are already in “%2$s”.</string>
+    <string name="dup_only_new">Only new ones</string>
+    <string name="dup_add_anyway">Add anyway</string>
+    <string name="edit_playlist">Edit playlist</string>
+    <string name="remove_from_playlist">Remove from playlist</string>
+    <string name="removed_from_playlist">Removed from the playlist. The file is still on your phone.</string>
+    <string name="up_next">Up next: %1$s · %2$s</string>
+    <string name="up_next_none">No more songs in the queue</string>
+    <string name="queue_order">Play order</string>
+    <plurals name="queue_remaining">
+        <item quantity="one">%d song left</item>
+        <item quantity="other">%d songs left</item>
+    </plurals>
+    <string name="delete_file">Delete from phone</string>
+    <string name="delete_file_title">Delete from phone?</string>
+    <string name="delete_file_body">“%1$s” by %2$s will be permanently deleted from the phone\'s storage. This can\'t be undone and it\'s also removed from your playlists and favorites.</string>
+    <string name="delete_file_confirm">Delete</string>
+    <string name="delete_file_done">“%1$s” was deleted from the phone</string>
+    <string name="delete_file_failed">The file could not be deleted</string>
+
     <string name="about_settings_desc">Authorship, terms and conditions</string>
 </resources>

@@ -67,6 +67,16 @@ interface PlaylistDao {
         replaceSongs(id, list, now)
     }
 
+    @Query("SELECT DISTINCT playlist_id FROM playlist_songs WHERE media_id = :mediaId")
+    suspend fun playlistsContaining(mediaId: String): List<Long>
+
+    /** Quita una canción de todas las playlists, reescribiendo posiciones. */
+    @Transaction
+    suspend fun removeMediaEverywhere(mediaId: String) {
+        val now = System.currentTimeMillis()
+        playlistsContaining(mediaId).forEach { id -> replaceSongs(id, mediaIds(id).filter { it != mediaId }, now) }
+    }
+
     @Transaction
     suspend fun removeAt(id: Long, position: Int, now: Long) {
         val list = mediaIds(id).toMutableList()
@@ -127,4 +137,7 @@ interface StatsDao {
 
     @Query("DELETE FROM play_stats")
     suspend fun clear()
+
+    @Query("DELETE FROM play_stats WHERE media_id = :mediaId")
+    suspend fun forget(mediaId: String)
 }

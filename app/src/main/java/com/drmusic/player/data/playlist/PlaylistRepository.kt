@@ -72,6 +72,14 @@ class PlaylistRepository @Inject constructor(
     suspend fun rename(id: Long, name: String) = playlists.rename(id, name.trim(), now)
     suspend fun delete(id: Long) = playlists.delete(id)
     suspend fun add(id: Long, songs: List<Song>) = playlists.appendSongs(id, songs.map { it.mediaId }, now)
+    suspend fun mediaIdsIn(id: Long): List<String> = playlists.mediaIds(id)
+
+    /** Tras borrar un archivo del teléfono: lo quita de favoritos, playlists y estadísticas. */
+    suspend fun forgetSong(mediaId: String) {
+        favorites.remove(mediaId)
+        playlists.removeMediaEverywhere(mediaId)
+        stats.forget(mediaId)
+    }
     suspend fun move(id: Long, from: Int, to: Int) = playlists.move(id, from, to, now)
     suspend fun removeAt(id: Long, position: Int) = playlists.removeAt(id, position, now)
 

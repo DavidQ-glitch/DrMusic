@@ -42,8 +42,15 @@ class PlaylistsViewModel @Inject constructor(private val repo: PlaylistRepositor
     }
 
     fun addTo(p: PlaylistInfo, songs: List<Song>) = viewModelScope.launch {
+        if (songs.isEmpty()) return@launch
         repo.add(p.id, songs)
         _events.tryEmit(PlaylistEvent.Added(p.name, songs.size))
+    }
+
+    /** Canciones de [songs] que ya están en la playlist (para avisar antes de agregarlas). */
+    suspend fun duplicatesIn(p: PlaylistInfo, songs: List<Song>): List<Song> {
+        val present = repo.mediaIdsIn(p.id).toSet()
+        return songs.filter { it.mediaId in present }
     }
 
     fun rename(id: Long, name: String) = viewModelScope.launch { repo.rename(id, name) }

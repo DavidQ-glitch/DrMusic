@@ -115,6 +115,7 @@ fun AppRoot(
     var expanded by rememberSaveable { mutableStateOf(false) }
     var menuSong by remember { mutableStateOf<Song?>(null) }
     var playlistPicker by remember { mutableStateOf<List<Song>?>(null) }
+    var deleteSong by remember { mutableStateOf<Song?>(null) }
 
     val actions = remember(nav, player) {
         AppActions(
@@ -241,9 +242,11 @@ fun AppRoot(
                 onGoAlbum = { expanded = false; actions.openAlbum(song.albumId) },
                 onGoArtist = { expanded = false; actions.openArtist(song.artist) },
                 onEditTags = { actions.openTagEditor(song) },
+                onDeleteFile = { deleteSong = song },
             )
         }
         playlistPicker?.let { songs -> slots.addToPlaylist(songs) { playlistPicker = null } }
+        deleteSong?.let { s -> com.drmusic.player.ui.common.DeleteSongFlow(s, onDone = { deleteSong = null }) }
     }
 }
 

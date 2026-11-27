@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -66,6 +67,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -230,13 +233,29 @@ fun PlaylistScreen(id: Long, vm: PlaylistsViewModel = hiltViewModel()) {
         uri?.let { vm.export(id, it) }
     }
     PlaylistToasts(vm)
+    val context = LocalContext.current
+    val removedText = stringResource(R.string.removed_from_playlist)
 
     CollectionScreen(
         title = title,
         songs = songs,
         icon = smartCards.firstOrNull { it.list == smart }?.icon ?: Icons.AutoMirrored.Rounded.QueueMusic,
         showArtwork = smart == null || smart == SmartList.RECENTLY_ADDED,
+        // En playlists propias: botón para quitar cada canción (no borra el archivo)
+        songTrailing = if (smart == null) { i, s ->
+            Row {
+                IconButton(onClick = {
+                    vm.removeAt(id, i)
+                    Toast.makeText(context, removedText, Toast.LENGTH_SHORT).show()
+                }) { Icon(Icons.Rounded.RemoveCircleOutline, stringResource(R.string.remove_from_playlist), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                IconButton(onClick = { actions.openSongMenu(s) }) {
+                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_options), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else null,
         headerActions = {
+            // Editar playlist a la vista: reordenar y quitar canciones
+            if (smart == null) IconButton(onClick = { editing = true }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit_playlist)) }
             if (smart == null || smart == SmartList.HISTORY) Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_options)) }
                 DropdownMenu(menu, { menu = false }) {
@@ -315,6 +334,8 @@ private fun EditPlaylistSheet(songs: List<Song>, onMove: (Int, Int) -> Unit, onR
 fun AddToPlaylistSheet(songs: List<Song>, onDismiss: () -> Unit, vm: PlaylistsViewModel = hiltViewModel()) {
     val playlists by vm.playlists.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
+    var duplicatePrompt by remember { mutableStateOf<Pair<PlaylistInfo, List<Song>>?>(null) }
+    val scope = rememberCoroutineScope()
     PlaylistToasts(vm)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(stringResource(R.string.add_to_playlist), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
@@ -331,7 +352,13 @@ fun AddToPlaylistSheet(songs: List<Song>, onDismiss: () -> Unit, vm: PlaylistsVi
             }
             items(playlists, key = { it.id }) { p: PlaylistInfo ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { vm.addTo(p, songs); onDismiss() }.padding(horizontal = 20.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().clickable {
+                        // Si alguna canción ya está en la playlist, avisa antes de agregarla
+                        scope.launch {
+                            val dups = vm.duplicatesIn(p, songs)
+                            if (dups.isEmpty()) { vm.addTo(p, songs); onDismiss() } else duplicatePrompt = p to dups
+                        }
+                    }.padding(horizontal = 20.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ArtworkImage(p.cover, size = 48.dp)
@@ -346,6 +373,29 @@ fun AddToPlaylistSheet(songs: List<Song>, onDismiss: () -> Unit, vm: PlaylistsVi
     }
     val defaultName = stringResource(R.string.new_playlist)
     if (creating) NameDialog(R.string.new_playlist, defaultName, { creating = false }) { vm.create(it, songs); creating = false; onDismiss() }
+
+    duplicatePrompt?.let { (p, dups) ->
+        val newOnes = songs.filter { s -> dups.none { it.id == s.id } }
+        AlertDialog(
+            onDismissRequest = { duplicatePrompt = null },
+            title = { Text(stringResource(R.string.dup_title)) },
+            text = {
+                Text(
+                    if (dups.size == 1) stringResource(R.string.dup_one, dups.first().title, p.name)
+                    else stringResource(R.string.dup_many, dups.size, p.name),
+                )
+            },
+            confirmButton = {
+                Row {
+                    if (newOnes.isNotEmpty()) TextButton(onClick = { duplicatePrompt = null; vm.addTo(p, newOnes); onDismiss() }) {
+                        Text(stringResource(R.string.dup_only_new))
+                    }
+                    TextButton(onClick = { duplicatePrompt = null; vm.addTo(p, songs); onDismiss() }) { Text(stringResource(R.string.dup_add_anyway)) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { duplicatePrompt = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
 
 /** Corazón animado de favorito. */

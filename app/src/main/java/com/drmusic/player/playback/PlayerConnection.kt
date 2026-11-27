@@ -188,6 +188,12 @@ class PlayerConnection @Inject constructor(
     }
 
     fun moveQueueItem(from: Int, to: Int) = withController { it.moveMediaItem(from, to) }
+
+    /** Quita todas las apariciones de una canción de la cola (p. ej. tras borrar el archivo). */
+    fun removeEverywhere(mediaId: String) = withController { c ->
+        for (i in c.mediaItemCount - 1 downTo 0) if (c.getMediaItemAt(i).mediaId == mediaId) c.removeMediaItem(i)
+        unshuffled = unshuffled?.filter { it != mediaId }
+    }
     fun removeQueueItem(index: Int) = withController { it.removeMediaItem(index) }
 
     fun currentMediaItem(): MediaItem? = controller?.currentMediaItem

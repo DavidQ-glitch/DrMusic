@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +43,7 @@ fun SongActionsSheet(
     onGoAlbum: () -> Unit,
     onGoArtist: () -> Unit,
     onEditTags: () -> Unit = {},
+    onDeleteFile: () -> Unit = {},
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
@@ -63,6 +65,7 @@ fun SongActionsSheet(
             Action(Icons.Rounded.Album, R.string.go_to_album) { onDismiss(); onGoAlbum() }
             Action(Icons.Rounded.Person, R.string.go_to_artist) { onDismiss(); onGoArtist() }
             Action(Icons.Rounded.Edit, R.string.edit_tags) { onDismiss(); onEditTags() }
+            Action(Icons.Rounded.DeleteForever, R.string.delete_file) { onDismiss(); onDeleteFile() }
         }
     }
 }

@@ -75,6 +75,17 @@ class PlaylistDaoTest {
     }
 
     @Test
+    fun `quitar una cancion borrada de todas las playlists`() = runTest {
+        val a = newPlaylist("A")
+        val b = newPlaylist("B")
+        dao.replaceSongs(a, listOf("x", "borrada", "y", "borrada"), 1)
+        dao.replaceSongs(b, listOf("borrada"), 1)
+        dao.removeMediaEverywhere("borrada")
+        assertEquals(listOf("x", "y"), dao.mediaIds(a))
+        assertTrue(dao.mediaIds(b).isEmpty())
+    }
+
+    @Test
     fun `favoritos y estadisticas`() = runTest {
         val fav = db.favorites()
         assertTrue(fav.toggle("a", 1))

@@ -47,6 +47,29 @@
     <string name="tags_only_mp3">Por ahora solo se pueden editar archivos MP3.</string>
     <string name="tags_hint">Los cambios se escriben dentro del archivo MP3. Android te va a pedir permiso para modificarlo.</string>
 
+    <!-- Playlists: repetidas, editar, qué sigue, borrar archivo -->
+    <string name="dup_title">Ya está en la playlist</string>
+    <string name="dup_one">«%1$s» ya está en «%2$s».</string>
+    <string name="dup_many">%1$d de estas canciones ya están en «%2$s».</string>
+    <string name="dup_only_new">Solo las nuevas</string>
+    <string name="dup_add_anyway">Agregar igual</string>
+    <string name="edit_playlist">Editar playlist</string>
+    <string name="remove_from_playlist">Quitar de la playlist</string>
+    <string name="removed_from_playlist">Quitada de la playlist. El archivo sigue en tu teléfono.</string>
+    <string name="up_next">A continuación: %1$s · %2$s</string>
+    <string name="up_next_none">No hay más canciones en la cola</string>
+    <string name="queue_order">Orden de reproducción</string>
+    <plurals name="queue_remaining">
+        <item quantity="one">Sigue %d canción</item>
+        <item quantity="other">Siguen %d canciones</item>
+    </plurals>
+    <string name="delete_file">Eliminar del teléfono</string>
+    <string name="delete_file_title">¿Eliminar del teléfono?</string>
+    <string name="delete_file_body">«%1$s» de %2$s se va a borrar permanentemente del almacenamiento del celular. No se puede deshacer y también se quita de tus playlists y favoritos.</string>
+    <string name="delete_file_confirm">Eliminar</string>
+    <string name="delete_file_done">«%1$s» se eliminó del teléfono</string>
+    <string name="delete_file_failed">No se pudo eliminar el archivo</string>
+
     <!-- Acerca de -->
     <string name="about_settings_desc">Autoría, términos y condiciones</string>
 </resources>

@@ -222,7 +222,23 @@ fun NowPlayingScreen(
                     }
                     favoriteButton(song)
                 }
-                Spacer(Modifier.height(12.dp))
+                // A continuación: qué canción sigue (tocar abre la cola completa)
+                val upNext = nextInQueue(state)
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 6.dp).clip(MaterialTheme.shapes.small)
+                        .clickable { showQueue = true }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = accent, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (upNext != null) stringResource(R.string.up_next, upNext.title, upNext.artist)
+                        else stringResource(R.string.up_next_none),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
                 SeekBar(vm, state.durationMs, accent)
 
                 // Controles
@@ -298,6 +314,19 @@ fun NowPlayingScreen(
 }
 
 private const val SWIPE_PX = 120f
+
+/** La canción que suena después de la actual (respeta "repetir todo" al llegar al final). */
+fun nextInQueue(state: com.drmusic.player.playback.PlayerUiState): Song? {
+    val q = state.queue
+    if (q.isEmpty() || state.currentIndex < 0) return null
+    if (state.repeat == RepeatMode.ONE) return q.getOrNull(state.currentIndex)
+    val next = state.currentIndex + 1
+    return when {
+        next < q.size -> q[next]
+        state.repeat == RepeatMode.ALL -> q.first()
+        else -> null
+    }
+}
 
 /** Corazón que aparece y se desvanece sobre la carátula al hacer doble toque. */
 @Composable

@@ -110,7 +110,7 @@ fun Visualizer(
                 VisualizerStyle.WAVE -> drawWave(vm.engine.wave, bars, palette)
                 VisualizerStyle.NEON_PEAKS -> drawNeonPeaks(bars, fx, palette)
                 VisualizerStyle.RADIAL -> drawRadial(bars, fx, palette)
-                VisualizerStyle.LED -> drawLed(bars, fx)
+                VisualizerStyle.LED -> drawLed(bars, fx, palette)
                 VisualizerStyle.AURORA -> drawAurora(bars, fx, palette)
                 VisualizerStyle.PARTICLES -> drawParticles(bars, fx, palette)
                 VisualizerStyle.CENTER_MIRROR -> drawCenterMirror(bars, palette, artworkColors)
@@ -287,7 +287,7 @@ private fun DrawScope.drawRadial(bars: FloatArray, fx: FxState, palette: Visuali
 const val RADIAL_INNER = 0.52f
 
 /** 3 · LED retro estilo vúmetro: verde, ámbar y rojo, con pico blanco. */
-private fun DrawScope.drawLed(bars: FloatArray, fx: FxState) {
+private fun DrawScope.drawLed(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
     val cols = 24
     val seg = 14
     val w = size.width / cols
@@ -300,6 +300,7 @@ private fun DrawScope.drawLed(bars: FloatArray, fx: FxState) {
             val f = j.toFloat() / seg
             val col = when {
                 j >= lit -> off
+                palette.isCustom -> palette.positionColor(f) // LED con la paleta épica elegida
                 f < 0.6f -> LED_GREEN
                 f < 0.85f -> LED_AMBER
                 else -> LED_RED
@@ -372,7 +373,12 @@ private fun DrawScope.drawCenterMirror(bars: FloatArray, palette: VisualizerPale
     for (i in 0 until n) {
         val v = sample(bars, i, n)
         val h = (v / 255f) * size.height * 0.45f
-        val col = if (artwork != null && artwork.size >= 2) lerp(artwork[0], artwork[1], i / (n - 1f)) else palette.barColor(v.toInt())
+        val col = when {
+            // Paleta épica: degradado por posición, con el último color en el centro (como el ejemplo "Cyber")
+            palette.isCustom -> palette.positionColor(1f - i / (n - 1f))
+            artwork != null && artwork.size >= 2 -> lerp(artwork[0], artwork[1], i / (n - 1f))
+            else -> palette.barColor(v.toInt())
+        }
         for (x in floatArrayOf(mid + i * w + 1f, mid - (i + 1) * w + 1f)) {
             drawRoundRect(col.copy(alpha = 0.25f), Offset(x - 2f, cy - h - 2f), Size(w + 2f, h * 2 + 5f), CornerRadius(radius, radius))
             drawRoundRect(col, Offset(x, cy - h), Size(w - 2f, h * 2 + 1f), CornerRadius(radius, radius))

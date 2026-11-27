@@ -70,6 +70,7 @@ import com.drmusic.player.ui.player.PlayerViewModel
 import com.drmusic.player.ui.player.SleepTimerDialog
 import com.drmusic.player.ui.player.SpeedDialog
 import com.drmusic.player.ui.theme.AppTheme
+import com.drmusic.player.ui.theme.VisualizerColors
 import com.drmusic.player.ui.theme.swatch
 import com.drmusic.player.visualizer.Visualizer
 import kotlin.math.roundToInt
@@ -102,6 +103,8 @@ fun SettingsScreen(
             Section(R.string.set_appearance) {
                 Label(R.string.set_theme)
                 ThemePicker(s.theme, vm::setTheme)
+                Label(R.string.set_visualizer_colors)
+                VisualizerColorsPicker(s.visualizerColors, vm::setVisualizerColors)
                 Label(R.string.set_visualizer)
                 VisualizerPicker(s.visualizerStyle, playerState.isPlaying, vm::setVisualizer)
             }
@@ -297,6 +300,44 @@ private fun ThemePicker(current: AppTheme, onPick: (AppTheme) -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     stringResource(t.label), style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                )
+            }
+        }
+    }
+}
+
+/** Paletas épicas del visualizador: cada opción muestra su degradado. Aplica en la app y en la pantalla bloqueada. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VisualizerColorsPicker(current: VisualizerColors, onPick: (VisualizerColors) -> Unit) {
+    val themeStops = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
+    FlowRow(
+        Modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        VisualizerColors.entries.forEach { c ->
+            val selected = c == current
+            val stops = c.stops.ifEmpty { themeStops }
+            Column(
+                Modifier.width(76.dp).clip(MaterialTheme.shapes.medium).clickable { onPick(c) }.padding(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().height(40.dp).clip(MaterialTheme.shapes.small)
+                        .background(Brush.horizontalGradient(stops))
+                        .border(
+                            BorderStroke(if (selected) 3.dp else 0.dp, if (selected) MaterialTheme.colorScheme.onSurface else androidx.compose.ui.graphics.Color.Transparent),
+                            MaterialTheme.shapes.small,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) Icon(Icons.Rounded.Check, null, tint = androidx.compose.ui.graphics.Color.White)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(c.label), style = MaterialTheme.typography.labelMedium, maxLines = 1,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 )
             }

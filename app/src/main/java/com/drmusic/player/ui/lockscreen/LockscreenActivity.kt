@@ -59,6 +59,7 @@ import com.drmusic.player.ui.common.ArtworkImage
 import com.drmusic.player.ui.player.PlayerViewModel
 import com.drmusic.player.ui.player.rememberArtworkColors
 import com.drmusic.player.ui.theme.AppTheme
+import com.drmusic.player.ui.theme.VisualizerColors
 import com.drmusic.player.ui.theme.DrMusicTheme
 import com.drmusic.player.visualizer.Visualizer
 import com.drmusic.player.visualizer.RADIAL_INNER
@@ -89,7 +90,7 @@ class LockscreenActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val s by settings.settings.collectAsStateWithLifecycle(initialValue = null)
-            DrMusicTheme(s?.theme ?: AppTheme.NEON) {
+            DrMusicTheme(s?.theme ?: AppTheme.NEON, s?.visualizerColors ?: VisualizerColors.THEME) {
                 LockscreenPlayer(
                     style = s?.lockscreenVisualizerStyle ?: VisualizerStyle.NEON_PEAKS,
                     onClose = ::finish,

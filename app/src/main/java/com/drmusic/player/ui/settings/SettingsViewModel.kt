@@ -7,6 +7,7 @@ import com.drmusic.player.data.prefs.AppSettings
 import com.drmusic.player.data.prefs.SettingsRepository
 import com.drmusic.player.domain.VisualizerStyle
 import com.drmusic.player.ui.theme.AppTheme
+import com.drmusic.player.ui.theme.VisualizerColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +31,7 @@ class SettingsViewModel @Inject constructor(
     fun setMinDuration(sec: Int) = viewModelScope.launch { repo.setMinDuration(sec) }
     fun setExcluded(folders: Set<String>) = viewModelScope.launch { repo.setExcludedFolders(folders) }
     fun setLockscreen(v: Boolean) = viewModelScope.launch { repo.setLockscreenPlayer(v) }
+    fun setVisualizerColors(c: VisualizerColors) = viewModelScope.launch { repo.setVisualizerColors(c) }
     fun setLockscreenVisualizer(s: VisualizerStyle) = viewModelScope.launch { repo.setLockscreenVisualizerStyle(s) }
     fun setCheckUpdates(v: Boolean) = viewModelScope.launch { repo.setCheckUpdatesOnStart(v) }
     fun rescan() = viewModelScope.launch { library.refresh() }

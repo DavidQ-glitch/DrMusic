@@ -86,14 +86,23 @@ class VisualizerPalette(
     private val low: Color,
     private val high: Color,
     private val neonFormula: Boolean,
+    /** Degradado de una paleta épica; vacío = colores del tema. */
+    private val stops: List<Color> = emptyList(),
 ) {
-    fun barColor(v: Int): Color =
-        if (neonFormula) {
-            // Fórmula exacta del visualizador web original: rgb(v+50, 255 - v/2, 150)
-            Color(red = (v + 50).coerceAtMost(255), green = 255 - v / 2, blue = 150)
-        } else {
-            lerp(low, high, (v / 255f).coerceIn(0f, 1f))
-        }
+    /** true si el usuario eligió una paleta propia del visualizador (no la del tema). */
+    val isCustom: Boolean get() = stops.isNotEmpty()
+
+    /** Color según la altura de la barra ([v] = 0..255). */
+    fun barColor(v: Int): Color = when {
+        stops.isNotEmpty() -> gradientAt(stops, v / 255f)
+        // Fórmula exacta del visualizador web original: rgb(v+50, 255 - v/2, 150)
+        neonFormula -> Color(red = (v + 50).coerceAtMost(255), green = 255 - v / 2, blue = 150)
+        else -> lerp(low, high, (v / 255f).coerceIn(0f, 1f))
+    }
+
+    /** Color según la posición horizontal ([t] = 0..1), para estilos que pintan por posición. */
+    fun positionColor(t: Float): Color =
+        if (stops.isNotEmpty()) gradientAt(stops, t) else barColor((t * 255).toInt())
 }
 
 val LocalVisualizerPalette = staticCompositionLocalOf {
@@ -103,8 +112,16 @@ val LocalVisualizerPalette = staticCompositionLocalOf {
 /** true si el tema activo es oscuro (útil para iconos de barras del sistema). */
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 
-private fun paletteFor(theme: AppTheme, scheme: ColorScheme): VisualizerPalette = when (theme) {
-    AppTheme.NEON -> VisualizerPalette(Color(0xFF1A1A1A), Color(0x3300FFAA), scheme.primary, scheme.secondary, true)
+private fun paletteFor(theme: AppTheme, scheme: ColorScheme, colors: VisualizerColors): VisualizerPalette = when {
+    colors != VisualizerColors.THEME -> VisualizerPalette(
+        background = if (theme.isDark == false) Color(0xFF14141C) else Color(0xFF0B0B12),
+        glow = gradientAt(colors.stops, 0.6f).copy(alpha = 0.3f),
+        low = colors.stops.first(),
+        high = colors.stops.last(),
+        neonFormula = false,
+        stops = colors.stops,
+    )
+    theme == AppTheme.NEON -> VisualizerPalette(Color(0xFF1A1A1A), Color(0x3300FFAA), scheme.primary, scheme.secondary, true)
     else -> VisualizerPalette(
         background = scheme.surfaceContainer,
         glow = scheme.primary.copy(alpha = 0.2f),
@@ -137,7 +154,11 @@ val DrMusicShapes = Shapes(
 )
 
 @Composable
-fun DrMusicTheme(theme: AppTheme, content: @Composable () -> Unit) {
+fun DrMusicTheme(
+    theme: AppTheme,
+    visualizerColors: VisualizerColors = VisualizerColors.THEME,
+    content: @Composable () -> Unit,
+) {
     val systemDark = isSystemInDarkTheme()
     val context = LocalContext.current
     val scheme = when (theme) {
@@ -153,7 +174,7 @@ fun DrMusicTheme(theme: AppTheme, content: @Composable () -> Unit) {
     }
     val isDark = theme.isDark ?: systemDark
     CompositionLocalProvider(
-        LocalVisualizerPalette provides paletteFor(theme, scheme),
+        LocalVisualizerPalette provides paletteFor(theme, scheme, visualizerColors),
         LocalIsDarkTheme provides isDark,
     ) {
         MaterialTheme(colorScheme = scheme, typography = DrMusicTypography, shapes = DrMusicShapes, content = content)

@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             val s = settings ?: return@setContent
-            DrMusicTheme(theme = s.theme) {
+            DrMusicTheme(theme = s.theme, visualizerColors = s.visualizerColors) {
                 SystemBars()
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     if (!s.onboardingDone) {

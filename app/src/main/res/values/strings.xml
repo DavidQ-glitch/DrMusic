@@ -154,6 +154,15 @@
     <string name="vis_mirror">Espejo</string>
     <string name="vis_circle">Circular</string>
     <string name="vis_wave">Onda</string>
+    <string name="set_visualizer_colors">Colores del visualizador</string>
+    <string name="vc_theme">Del tema</string>
+    <string name="vc_galaxy">Galaxia</string>
+    <string name="vc_cyber">Cyber</string>
+    <string name="vc_ocean">Océano</string>
+    <string name="vc_nebula">Nebulosa</string>
+    <string name="vc_electric">Eléctrico</string>
+    <string name="vc_synthwave">Synthwave</string>
+    <string name="vc_boreal">Boreal</string>
     <string name="vis_neon_peaks">Neón con picos</string>
     <string name="vis_radial">Radial</string>
     <string name="vis_led">LED retro</string>

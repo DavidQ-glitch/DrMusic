@@ -141,6 +141,8 @@ fun SettingsScreen(
                     vm.setLockscreen(on)
                     if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !Settings.canDrawOverlays(context)) showOverlayInfo = true
                 }
+                Label(R.string.set_lockscreen_visualizer)
+                VisualizerPicker(s.lockscreenVisualizerStyle, playerState.isPlaying, vm::setLockscreenVisualizer)
             }
 
             Section(R.string.set_updates) {
@@ -302,20 +304,32 @@ private fun ThemePicker(current: AppTheme, onPick: (AppTheme) -> Unit) {
     }
 }
 
+private val visualizerLabels = mapOf(
+    VisualizerStyle.BARS to R.string.vis_bars,
+    VisualizerStyle.MIRROR to R.string.vis_mirror,
+    VisualizerStyle.CIRCLE to R.string.vis_circle,
+    VisualizerStyle.WAVE to R.string.vis_wave,
+    VisualizerStyle.NEON_PEAKS to R.string.vis_neon_peaks,
+    VisualizerStyle.RADIAL to R.string.vis_radial,
+    VisualizerStyle.LED to R.string.vis_led,
+    VisualizerStyle.AURORA to R.string.vis_aurora,
+    VisualizerStyle.PARTICLES to R.string.vis_particles,
+    VisualizerStyle.CENTER_MIRROR to R.string.vis_center_mirror,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun VisualizerPicker(current: VisualizerStyle, isPlaying: Boolean, onPick: (VisualizerStyle) -> Unit) {
-    val labels = mapOf(
-        VisualizerStyle.BARS to R.string.vis_bars,
-        VisualizerStyle.MIRROR to R.string.vis_mirror,
-        VisualizerStyle.CIRCLE to R.string.vis_circle,
-        VisualizerStyle.WAVE to R.string.vis_wave,
-    )
-    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        Modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         VisualizerStyle.entries.forEach { st ->
-            FilterChip(st == current, { onPick(st) }, { Text(stringResource(labels.getValue(st))) })
+            FilterChip(st == current, { onPick(st) }, { Text(stringResource(visualizerLabels.getValue(st))) })
         }
     }
-    Visualizer(isPlaying, Modifier.padding(16.dp).fillMaxWidth().height(110.dp), styleOverride = current)
+    val height = if (current == VisualizerStyle.RADIAL || current == VisualizerStyle.CIRCLE) 200.dp else 120.dp
+    Visualizer(isPlaying, Modifier.padding(16.dp).fillMaxWidth().height(height), styleOverride = current)
     if (!isPlaying) Text(
         stringResource(R.string.vis_preview_hint), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp),

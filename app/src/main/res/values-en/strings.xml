@@ -144,6 +144,13 @@
     <string name="vis_mirror">Mirror</string>
     <string name="vis_circle">Circle</string>
     <string name="vis_wave">Wave</string>
+    <string name="vis_neon_peaks">Neon peaks</string>
+    <string name="vis_radial">Radial</string>
+    <string name="vis_led">Retro LED</string>
+    <string name="vis_aurora">Aurora</string>
+    <string name="vis_particles">Particles</string>
+    <string name="vis_center_mirror">Center mirror</string>
+    <string name="set_lockscreen_visualizer">Lock screen visualizer style</string>
     <string name="vis_preview_hint">Play a song to see the live preview.</string>
     <string name="set_playback">Playback</string>
     <string name="set_crossfade">Crossfade</string>

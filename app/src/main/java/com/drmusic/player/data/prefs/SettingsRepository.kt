@@ -30,6 +30,7 @@ data class AppSettings(
     val excludedFolders: Set<String> = emptySet(),
     val minDurationSec: Int = 30,
     val lockscreenPlayer: Boolean = false,
+    val lockscreenVisualizerStyle: VisualizerStyle = VisualizerStyle.NEON_PEAKS,
     val checkUpdatesOnStart: Boolean = true,
     val onboardingDone: Boolean = false,
     val songSort: SongSort = SongSort.TITLE,
@@ -62,6 +63,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val EXCLUDED = stringSetPreferencesKey("excluded_folders")
         val MIN_DURATION = intPreferencesKey("min_duration_sec")
         val LOCKSCREEN = booleanPreferencesKey("lockscreen_player")
+        val LOCK_VIS_STYLE = stringPreferencesKey("lockscreen_visualizer_style")
         val CHECK_UPDATES = booleanPreferencesKey("check_updates_on_start")
         val ONBOARDING = booleanPreferencesKey("onboarding_done")
         val SORT = stringPreferencesKey("song_sort")
@@ -92,6 +94,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             excludedFolders = p[K.EXCLUDED] ?: emptySet(),
             minDurationSec = p[K.MIN_DURATION] ?: 30,
             lockscreenPlayer = p[K.LOCKSCREEN] ?: false,
+            lockscreenVisualizerStyle = enumOrDefault(VisualizerStyle.entries.toTypedArray(), p[K.LOCK_VIS_STYLE], VisualizerStyle.NEON_PEAKS),
             checkUpdatesOnStart = p[K.CHECK_UPDATES] ?: true,
             onboardingDone = p[K.ONBOARDING] ?: false,
             songSort = enumOrDefault(SongSort.entries.toTypedArray(), p[K.SORT], SongSort.TITLE),
@@ -137,6 +140,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setExcludedFolders(v: Set<String>) = store.edit { it[K.EXCLUDED] = v }
     suspend fun setMinDuration(sec: Int) = store.edit { it[K.MIN_DURATION] = sec.coerceIn(0, 300) }
     suspend fun setLockscreenPlayer(v: Boolean) = store.edit { it[K.LOCKSCREEN] = v }
+    suspend fun setLockscreenVisualizerStyle(s: VisualizerStyle) = store.edit { it[K.LOCK_VIS_STYLE] = s.name }
     suspend fun setCheckUpdatesOnStart(v: Boolean) = store.edit { it[K.CHECK_UPDATES] = v }
     suspend fun setOnboardingDone() = store.edit { it[K.ONBOARDING] = true }
     suspend fun setSort(sort: SongSort, desc: Boolean) = store.edit { it[K.SORT] = sort.name; it[K.SORT_DESC] = desc }

@@ -30,6 +30,7 @@ class SettingsViewModel @Inject constructor(
     fun setMinDuration(sec: Int) = viewModelScope.launch { repo.setMinDuration(sec) }
     fun setExcluded(folders: Set<String>) = viewModelScope.launch { repo.setExcludedFolders(folders) }
     fun setLockscreen(v: Boolean) = viewModelScope.launch { repo.setLockscreenPlayer(v) }
+    fun setLockscreenVisualizer(s: VisualizerStyle) = viewModelScope.launch { repo.setLockscreenVisualizerStyle(s) }
     fun setCheckUpdates(v: Boolean) = viewModelScope.launch { repo.setCheckUpdatesOnStart(v) }
     fun rescan() = viewModelScope.launch { library.refresh() }
 }

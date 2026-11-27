@@ -61,6 +61,10 @@ import com.drmusic.player.ui.player.rememberArtworkColors
 import com.drmusic.player.ui.theme.AppTheme
 import com.drmusic.player.ui.theme.DrMusicTheme
 import com.drmusic.player.visualizer.Visualizer
+import com.drmusic.player.visualizer.RADIAL_INNER
+import com.drmusic.player.domain.VisualizerStyle
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 import java.text.DateFormat
@@ -86,7 +90,11 @@ class LockscreenActivity : ComponentActivity() {
         setContent {
             val s by settings.settings.collectAsStateWithLifecycle(initialValue = null)
             DrMusicTheme(s?.theme ?: AppTheme.NEON) {
-                LockscreenPlayer(onClose = ::finish, onUnlock = ::unlock)
+                LockscreenPlayer(
+                    style = s?.lockscreenVisualizerStyle ?: VisualizerStyle.NEON_PEAKS,
+                    onClose = ::finish,
+                    onUnlock = ::unlock,
+                )
             }
         }
     }
@@ -107,7 +115,7 @@ class LockscreenActivity : ComponentActivity() {
 }
 
 @Composable
-private fun LockscreenPlayer(onClose: () -> Unit, onUnlock: () -> Unit) {
+private fun LockscreenPlayer(style: VisualizerStyle, onClose: () -> Unit, onUnlock: () -> Unit) {
     val vm: PlayerViewModel = hiltViewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     val song = state.current
@@ -140,9 +148,25 @@ private fun LockscreenPlayer(onClose: () -> Unit, onUnlock: () -> Unit) {
             )
             Spacer(Modifier.weight(1f))
             if (song != null) {
-                ArtworkImage(song, size = 220.dp, shape = MaterialTheme.shapes.large)
-                Spacer(Modifier.height(20.dp))
-                Visualizer(state.isPlaying, Modifier.fillMaxWidth().height(80.dp))
+                val artColors = listOf(colors.accent, colors.muted)
+                if (style == VisualizerStyle.RADIAL) {
+                    // La carátula redonda queda en el centro del espectro radial
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+                        Visualizer(state.isPlaying, Modifier.fillMaxSize(), styleOverride = style, framed = false)
+                        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            ArtworkImage(song, size = minOf(maxWidth, maxHeight) * RADIAL_INNER * 0.95f, shape = CircleShape)
+                        }
+                    }
+                } else {
+                    ArtworkImage(song, size = 220.dp, shape = MaterialTheme.shapes.large)
+                    Spacer(Modifier.height(20.dp))
+                    Visualizer(
+                        state.isPlaying,
+                        Modifier.fillMaxWidth().height(if (style == VisualizerStyle.CIRCLE) 160.dp else 120.dp),
+                        styleOverride = style,
+                        artworkColors = artColors,
+                    )
+                }
                 Spacer(Modifier.height(20.dp))
                 Text(song.title, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 Text(song.artist, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)

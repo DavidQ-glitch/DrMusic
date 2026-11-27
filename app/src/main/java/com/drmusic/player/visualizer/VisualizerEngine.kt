@@ -5,7 +5,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Calcula barras y forma de onda a partir del último PCM del [AudioTap]. Una llamada por frame. */
-@UnstableApi
+@androidx.annotation.OptIn(UnstableApi::class)
 @Singleton
 class VisualizerEngine @Inject constructor(private val tap: AudioTap) {
     private val fft = Fft(FFT_SIZE)

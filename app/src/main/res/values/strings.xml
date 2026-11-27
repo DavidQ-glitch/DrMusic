@@ -154,6 +154,13 @@
     <string name="vis_mirror">Espejo</string>
     <string name="vis_circle">Circular</string>
     <string name="vis_wave">Onda</string>
+    <string name="vis_neon_peaks">Neón con picos</string>
+    <string name="vis_radial">Radial</string>
+    <string name="vis_led">LED retro</string>
+    <string name="vis_aurora">Aurora</string>
+    <string name="vis_particles">Partículas</string>
+    <string name="vis_center_mirror">Espejo central</string>
+    <string name="set_lockscreen_visualizer">Estilo del visualizador en pantalla bloqueada</string>
     <string name="vis_preview_hint">Reproduce una canción para ver la vista previa en vivo.</string>
     <string name="set_playback">Reproducción</string>
     <string name="set_crossfade">Crossfade</string>

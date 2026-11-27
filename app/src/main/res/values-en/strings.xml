@@ -119,6 +119,7 @@
     <string name="delete">Delete</string>
 
     <string name="lock_open_app">Unlock and open DrMusic</string>
+    <string name="open_visualizer">Visualizer</string>
 
     <string name="smart_favorites">Favorites</string>
     <string name="smart_most_played">Most played</string>

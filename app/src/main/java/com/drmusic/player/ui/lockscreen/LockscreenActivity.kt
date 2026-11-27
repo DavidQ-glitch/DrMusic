@@ -100,17 +100,33 @@ class LockscreenActivity : ComponentActivity() {
         }
     }
 
+    /** Al desbloquear con huella/rostro/PIN, el visualizador se cierra solo para no tapar el teléfono. */
+    private val unlockReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+            finishAndRemoveTask()
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         LockscreenGate.isShowing = true
+        androidx.core.content.ContextCompat.registerReceiver(
+            this, unlockReceiver, android.content.IntentFilter(android.content.Intent.ACTION_USER_PRESENT),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
     }
 
-    override fun onDestroy() {
+    /**
+     * onStop (no onDestroy): si el usuario desbloquea sin cerrar, la actividad queda detenida
+     * en segundo plano; marcarla como "en pantalla" impedía que volviera a aparecer.
+     */
+    override fun onStop() {
         LockscreenGate.isShowing = false
-        super.onDestroy()
+        runCatching { unregisterReceiver(unlockReceiver) }
+        super.onStop()
     }
 
-    /** X: queda solo el reproductor minimizado del sistema hasta desbloquear el teléfono. */
+    /** X: queda solo el reproductor minimizado del sistema hasta que se apague la pantalla. */
     private fun closeUntilUnlock() {
         LockscreenGate.onClosedByUser()
         finishAndRemoveTask()

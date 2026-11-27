@@ -127,6 +127,7 @@
     <string name="delete">Borrar</string>
 
     <string name="lock_open_app">Desbloquear y abrir DrMusic</string>
+    <string name="open_visualizer">Visualizador</string>
 
     <!-- Playlists -->
     <string name="smart_favorites">Favoritos</string>

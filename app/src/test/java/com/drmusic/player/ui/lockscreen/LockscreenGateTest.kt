@@ -9,7 +9,7 @@ class LockscreenGateTest {
 
     @After
     fun reset() {
-        LockscreenGate.onUnlocked()
+        LockscreenGate.onScreenOff()
         LockscreenGate.isShowing = false
     }
 
@@ -22,16 +22,20 @@ class LockscreenGateTest {
     }
 
     @Test
-    fun `cerrado con la X no vuelve a abrirse hasta desbloquear`() {
+    fun `la X lo cierra mientras la pantalla siga prendida`() {
         LockscreenGate.onClosedByUser()
         assertFalse(LockscreenGate.shouldLaunch(true, true, true))
-        assertFalse(LockscreenGate.shouldLaunch(true, true, true)) // siguiente apagado: sigue cerrado
-        LockscreenGate.onUnlocked()
+    }
+
+    @Test
+    fun `al apagarse la pantalla se olvida la X y vuelve en el proximo encendido`() {
+        LockscreenGate.onClosedByUser()
+        LockscreenGate.onScreenOff()
         assertTrue(LockscreenGate.shouldLaunch(true, true, true))
     }
 
     @Test
-    fun `si ya esta en pantalla no se relanza en cada apagado`() {
+    fun `si ya esta en pantalla no se relanza`() {
         LockscreenGate.isShowing = true
         assertFalse(LockscreenGate.shouldLaunch(true, true, true))
     }

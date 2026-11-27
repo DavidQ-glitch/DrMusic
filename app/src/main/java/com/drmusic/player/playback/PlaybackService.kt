@@ -30,6 +30,9 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionError
+import androidx.media3.session.CommandButton
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import com.drmusic.player.MainActivity
 import com.drmusic.player.R
 import com.drmusic.player.data.media.LibraryRepository
@@ -107,6 +110,17 @@ class PlaybackService : MediaLibraryService() {
                 ),
             )
             .setBitmapLoader(CacheBitmapLoader(ArtworkBitmapLoader(this)))
+            // Botón extra en el reproductor del sistema (notificación / pantalla bloqueada)
+            .setMediaButtonPreferences(
+                ImmutableList.of(
+                    CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+                        .setCustomIconResId(R.drawable.ic_stat_drmusic)
+                        .setDisplayName(getString(R.string.open_visualizer))
+                        .setSessionCommand(openVisualizerCommand)
+                        .setSlots(CommandButton.SLOT_OVERFLOW)
+                        .build(),
+                ),
+            )
             .build()
 
         setMediaNotificationProvider(
@@ -125,7 +139,7 @@ class PlaybackService : MediaLibraryService() {
         crossfade.start()
         ContextCompat.registerReceiver(
             this, screenOffReceiver,
-            IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) },
+            IntentFilter(Intent.ACTION_SCREEN_OFF),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         observeSleepTimer()
@@ -146,8 +160,8 @@ class PlaybackService : MediaLibraryService() {
      */
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            // Al desbloquear, se olvida que el usuario cerró el visualizador con la X
-            if (intent.action == Intent.ACTION_USER_PRESENT) { LockscreenGate.onUnlocked(); return }
+            // Pantalla apagada: se olvida la X, así al prenderla vuelve el visualizador
+            LockscreenGate.onScreenOff()
             val canDraw = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(context)
             if (!LockscreenGate.shouldLaunch(settings.lockscreenPlayer, player.isPlaying, canDraw)) return
             // Se abre "dormido": NO enciende la pantalla, se ve cuando el usuario la prende
@@ -291,7 +305,37 @@ class PlaybackService : MediaLibraryService() {
 
     // ---------------------------------------------------------------- sesión / Android Auto
 
+    private val openVisualizerCommand = SessionCommand(ACTION_OPEN_VISUALIZER, android.os.Bundle.EMPTY)
+
     private inner class LibraryCallback : MediaLibrarySession.Callback {
+
+        /** Habilita el comando del botón "Visualizador" para todos los controladores (incluida la notificación). */
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                .add(openVisualizerCommand)
+                .build()
+            return MediaSession.ConnectionResult.accept(commands, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
+        }
+
+        /** Botón "Visualizador": lo abre sobre el bloqueo (aunque se haya cerrado con la X). */
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: android.os.Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction != ACTION_OPEN_VISUALIZER) {
+                return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
+            }
+            LockscreenGate.onScreenOff() // el botón lo abre aunque se haya cerrado con la X
+            runCatching {
+                startActivity(Intent(this@PlaybackService, PlayerLaunchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
 
         private val rootItem = MediaItem.Builder()
             .setMediaId(ROOT_ID)
@@ -372,6 +416,7 @@ class PlaybackService : MediaLibraryService() {
 
     companion object {
         private const val ROOT_ID = "drmusic_root"
+        private const val ACTION_OPEN_VISUALIZER = "com.drmusic.player.OPEN_VISUALIZER"
         private const val GAP_MS = 1500L
     }
 }

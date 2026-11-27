@@ -165,8 +165,14 @@
     <string name="bb_fade">Desvanecido</string>
     <string name="bb_integrated">Barra integrada</string>
     <string name="bb_glass">Vidrio</string>
-    <string name="set_visualizer_layout">Diseño del visualizador</string>
-    <string name="set_lockscreen_visualizer_layout">Diseño en pantalla bloqueada</string>
+    <string name="set_visualizer_layout">Visualizador en Reproduciendo</string>
+    <string name="vis_layout_label">Diseño</string>
+    <string name="vis_style_label">Estilo</string>
+    <string name="vis_circular_note">Radial y Circular siempre se muestran alrededor de la carátula.</string>
+    <string name="apply">Aplicar</string>
+    <string name="applied">Aplicado</string>
+    <string name="discard">Descartar</string>
+    <string name="set_lockscreen_visualizer_layout">Visualizador en pantalla bloqueada</string>
     <string name="vl_floating">Flotante</string>
     <string name="vl_around_art">Alrededor de la carátula</string>
     <string name="vl_on_art">Sobre la carátula</string>

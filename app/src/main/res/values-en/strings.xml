@@ -155,8 +155,14 @@
     <string name="bb_fade">Fade</string>
     <string name="bb_integrated">Integrated bar</string>
     <string name="bb_glass">Glass</string>
-    <string name="set_visualizer_layout">Visualizer layout</string>
-    <string name="set_lockscreen_visualizer_layout">Lock screen layout</string>
+    <string name="set_visualizer_layout">Now playing visualizer</string>
+    <string name="vis_layout_label">Layout</string>
+    <string name="vis_style_label">Style</string>
+    <string name="vis_circular_note">Radial and Circle are always shown around the artwork.</string>
+    <string name="apply">Apply</string>
+    <string name="applied">Applied</string>
+    <string name="discard">Discard</string>
+    <string name="set_lockscreen_visualizer_layout">Lock screen visualizer</string>
     <string name="vl_floating">Floating</string>
     <string name="vl_around_art">Around the artwork</string>
     <string name="vl_on_art">On the artwork</string>

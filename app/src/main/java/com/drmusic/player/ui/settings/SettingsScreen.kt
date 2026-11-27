@@ -110,9 +110,9 @@ fun SettingsScreen(
                 Label(R.string.set_visualizer_colors)
                 VisualizerColorsPicker(s.visualizerColors, vm::setVisualizerColors)
                 Label(R.string.set_visualizer_layout)
-                VisualizerLayoutPicker(s.visualizerLayout, vm::setVisualizerLayout)
-                Label(R.string.set_visualizer)
-                VisualizerPicker(s.visualizerStyle, playerState.isPlaying, vm::setVisualizer)
+                VisualizerDesigner(s.visualizerLayout, s.visualizerStyle, playerState.isPlaying, playerState.current) { l, st ->
+                    vm.setVisualizerLayout(l); vm.setVisualizer(st)
+                }
             }
 
             Section(R.string.set_playback) {
@@ -151,9 +151,9 @@ fun SettingsScreen(
                     if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !Settings.canDrawOverlays(context)) showOverlayInfo = true
                 }
                 Label(R.string.set_lockscreen_visualizer_layout)
-                VisualizerLayoutPicker(s.lockscreenVisualizerLayout, vm::setLockscreenVisualizerLayout)
-                Label(R.string.set_lockscreen_visualizer)
-                VisualizerPicker(s.lockscreenVisualizerStyle, playerState.isPlaying, vm::setLockscreenVisualizer)
+                VisualizerDesigner(s.lockscreenVisualizerLayout, s.lockscreenVisualizerStyle, playerState.isPlaying, playerState.current) { l, st ->
+                    vm.setLockscreenVisualizerLayout(l); vm.setLockscreenVisualizer(st)
+                }
             }
 
             Section(R.string.set_updates) {

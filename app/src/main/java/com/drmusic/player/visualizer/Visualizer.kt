@@ -77,6 +77,8 @@ fun Visualizer(
     styleOverride: VisualizerStyle? = null,
     framed: Boolean = true,
     artworkColors: List<Color>? = null,
+    /** Dibuja la versión en anillo del estilo, alrededor de un círculo central (carátula). */
+    ring: Boolean = false,
 ) {
     val vm: VisualizerViewModel = hiltViewModel()
     val savedStyle by vm.style.collectAsStateWithLifecycle()
@@ -105,7 +107,14 @@ fun Visualizer(
         Canvas(Modifier.fillMaxSize()) {
             frame.longValue // lee el estado para invalidar el dibujo cada frame
             val bars = vm.engine.bars
-            when (style) {
+            if (ring) when (style) {
+                VisualizerStyle.WAVE -> drawWaveRing(vm.engine.wave, bars, fx, palette)
+                VisualizerStyle.LED -> drawLedRing(bars, fx, palette)
+                VisualizerStyle.PARTICLES -> drawParticlesRing(bars, fx, palette)
+                VisualizerStyle.AURORA -> drawAuroraRing(bars, fx, palette)
+                // Barras, Espejo, Neón, Radial, Circular y Espejo central → barras radiales
+                else -> drawRadial(bars, fx, palette)
+            } else when (style) {
                 VisualizerStyle.BARS -> drawBars(bars, palette)
                 VisualizerStyle.MIRROR -> drawMirror(bars, palette)
                 VisualizerStyle.CIRCLE -> drawCircle(bars, palette)
@@ -287,6 +296,120 @@ private fun DrawScope.drawRadial(bars: FloatArray, fx: FxState, palette: Visuali
 
 /** Fracción del radio que ocupa el círculo interior del estilo radial. */
 const val RADIAL_INNER = 0.52f
+
+// ---------------------------------------------------------------- versiones en anillo
+// Alrededor de la carátula: el círculo central (radio RADIAL_INNER) queda libre para ella.
+
+private class Ring(val c: Offset, val r: Float, val maxLen: Float)
+
+private fun DrawScope.ring(fx: FxState): Ring {
+    val half = min(size.width, size.height) / 2
+    val r = half * RADIAL_INNER * (1f + fx.beat * 0.04f)
+    return Ring(Offset(size.width / 2, size.height / 2), r, half - r - 6.dp.toPx())
+}
+
+/** Onda: la forma de onda dibujada como un anillo vivo alrededor de la carátula. */
+private fun DrawScope.drawWaveRing(wave: FloatArray, bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val energy = bars.average().toFloat() / 255f
+    val base = g.r + 8.dp.toPx() + g.maxLen * 0.25f
+    val amp = g.maxLen * (0.35f + 0.4f * energy)
+    for (layer in 0..1) {
+        val path = Path()
+        val n = wave.size
+        for (i in 0..n) {
+            val k = i % n
+            val a = (k.toFloat() / n) * 2 * PI.toFloat() - PI.toFloat() / 2
+            val rr = base + wave[k].coerceIn(-1f, 1f) * amp * (if (layer == 0) 1f else 0.6f)
+            val p = Offset(g.c.x + cos(a) * rr, g.c.y + sin(a) * rr)
+            if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+        }
+        path.close()
+        val col = palette.barColor(if (layer == 0) 230 else 90)
+        drawPath(path, col.copy(alpha = 0.25f), style = Stroke(8.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(path, col, style = Stroke(if (layer == 0) 3.dp.toPx() else 2.dp.toPx(), cap = StrokeCap.Round))
+    }
+}
+
+/** LED retro: cada rayo es una columna de bloques que se encienden del centro hacia afuera. */
+private fun DrawScope.drawLedRing(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val rays = 48
+    val seg = 10
+    val segLen = g.maxLen / seg
+    val width = (PI.toFloat() * 2 * g.r / rays) * 0.55f
+    val off = Color.White.copy(alpha = 0.06f)
+    for (i in 0 until rays) {
+        val a = (i.toFloat() / rays) * 2 * PI.toFloat() - PI.toFloat() / 2
+        // espejo: la mitad derecha y la izquierda muestran el mismo espectro
+        val v = sample(bars, if (i < rays / 2) i else rays - 1 - i, rays / 2) / 255f
+        val lit = (v * seg).roundToInt()
+        val dx = cos(a); val dy = sin(a)
+        for (j in 0 until seg) {
+            val f = j.toFloat() / seg
+            val col = when {
+                j >= lit -> off
+                palette.isCustom -> palette.positionColor(f)
+                f < 0.6f -> LED_GREEN
+                f < 0.85f -> LED_AMBER
+                else -> LED_RED
+            }
+            val r0 = g.r + 6f + j * segLen + 1.5f
+            val r1 = r0 + segLen - 3f
+            drawLine(col, Offset(g.c.x + dx * r0, g.c.y + dy * r0), Offset(g.c.x + dx * r1, g.c.y + dy * r1), strokeWidth = width)
+        }
+    }
+}
+
+/** Partículas: rayos de puntos y chispas que salen disparadas hacia afuera en cada golpe. */
+private fun DrawScope.drawParticlesRing(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val rays = 40
+    val gap = 6.dp.toPx()
+    val dot = 1.8.dp.toPx()
+    val spawn = fx.consumeBeat()
+    for (i in 0 until rays) {
+        val a = (i.toFloat() / rays) * 2 * PI.toFloat() - PI.toFloat() / 2
+        val v = sample(bars, if (i < rays / 2) i else rays - 1 - i, rays / 2) / 255f
+        val n = (v * g.maxLen / gap).toInt()
+        val dx = cos(a); val dy = sin(a)
+        for (j in 0 until n) {
+            val rr = g.r + 8f + j * gap
+            drawCircle(palette.barColor((j * 255 / max(1, n)).coerceIn(0, 255)), dot, Offset(g.c.x + dx * rr, g.c.y + dy * rr))
+        }
+        if (spawn && n > 1 && Random.nextFloat() < 0.5f && fx.particles.size < 160) {
+            val rr = g.r + 8f + n * gap
+            val speed = 1.5f + Random.nextFloat() * 2f
+            fx.particles += FxState.Particle(g.c.x + dx * rr, g.c.y + dy * rr, dx * speed, dy * speed, 1f)
+        }
+    }
+    val spark = palette.barColor(255)
+    for (p in fx.particles) {
+        drawCircle(spark.copy(alpha = 0.3f * p.life), dot * 2.2f, Offset(p.x, p.y))
+        drawCircle(Color.White.copy(alpha = p.life), dot * 0.9f, Offset(p.x, p.y))
+    }
+}
+
+/** Aurora: tres anillos rellenos que respiran con el espectro. */
+private fun DrawScope.drawAuroraRing(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val layers = listOf(Triple(palette.barColor(60), 0.35f, 1f), Triple(palette.barColor(160), 0.45f, 0.75f), Triple(palette.barColor(245), 0.6f, 0.5f))
+    layers.forEachIndexed { k, (color, alpha, scale) ->
+        val path = Path()
+        val n = 96
+        for (i in 0..n) {
+            val t = (i % n).toFloat() / n
+            val a = t * 2 * PI.toFloat() - PI.toFloat() / 2
+            val idx = if (t < 0.5f) t * 2 else (1 - t) * 2
+            val v = sample(bars, (idx * (bars.size - 1)).toInt().coerceIn(0, bars.size - 1), bars.size) / 255f
+            val rr = g.r + 4f + (v * 0.8f + 0.1f) * g.maxLen * scale + sin(a * 3 + fx.timeSec * (1 + k)) * 4.dp.toPx()
+            val p = Offset(g.c.x + cos(a) * rr, g.c.y + sin(a) * rr)
+            if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+        }
+        path.close()
+        drawPath(path, color.copy(alpha = alpha))
+    }
+}
 
 /** 3 · LED retro estilo vúmetro: verde, ámbar y rojo, con pico blanco. */
 private fun DrawScope.drawLed(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {

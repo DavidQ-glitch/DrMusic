@@ -74,7 +74,8 @@ fun VisualizerStage(
             VisualizerLayout.AROUND_ART -> {
                 val side = minOf(w, h)
                 Box(Modifier.size(side), contentAlignment = Alignment.Center) {
-                    Visualizer(isPlaying, Modifier.fillMaxSize(), VisualizerStyle.RADIAL, framed = false, artworkColors = artworkColors)
+                    // Versión en anillo del estilo elegido (onda, LED, partículas, aurora o barras radiales)
+                    Visualizer(isPlaying, Modifier.fillMaxSize(), style, framed = false, artworkColors = artworkColors, ring = true)
                     artwork(Modifier.size(side * RADIAL_INNER * 0.95f), CircleShape)
                 }
             }

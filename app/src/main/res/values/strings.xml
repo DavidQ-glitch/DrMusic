@@ -116,6 +116,11 @@
     <string name="eq_virtualizer">Sonido envolvente</string>
     <string name="eq_loudness">Volumen extra</string>
     <string name="eq_not_supported">No disponible</string>
+    <string name="volume_boost_title">Volumen</string>
+    <string name="volume_boost_unavailable">Este teléfono no permite subir el volumen por encima del máximo del sistema.</string>
+    <string name="auto_level">Nivelar volumen automáticamente</string>
+    <string name="auto_level_desc">Sube solas las canciones que suenan bajo, sin tocar las que ya suenan fuerte</string>
+    <string name="volume_boost_hint">Suma volumen por encima del máximo del teléfono. Funciona aunque el ecualizador esté apagado.</string>
     <string name="name">Nombre</string>
     <string name="save">Guardar</string>
     <string name="cancel">Cancelar</string>

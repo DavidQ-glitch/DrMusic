@@ -145,6 +145,16 @@ fun EqualizerScreen(vm: EqualizerViewModel = hiltViewModel()) {
             EffectSlider(R.string.eq_bass_boost, eq.bassBoost, 1000, caps.bassBoost, vm::setBass)
             EffectSlider(R.string.eq_virtualizer, eq.virtualizer, 1000, caps.virtualizer, vm::setVirtualizer)
             EffectSlider(R.string.eq_loudness, eq.loudnessGainMb, 1500, caps.loudness, vm::setLoudness)
+            if (caps.loudness) Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.auto_level), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.auto_level_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(eq.autoLevel, vm::setAutoLevel)
+            }
         }
     }
 

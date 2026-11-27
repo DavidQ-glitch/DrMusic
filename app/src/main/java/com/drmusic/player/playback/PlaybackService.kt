@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.drmusic.player.ui.lockscreen.LockscreenActivity
+import com.drmusic.player.ui.lockscreen.PlayerLaunchActivity
 import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -100,7 +101,7 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(
                 PendingIntent.getActivity(
                     this, 0,
-                    Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    Intent(this, PlayerLaunchActivity::class.java),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )

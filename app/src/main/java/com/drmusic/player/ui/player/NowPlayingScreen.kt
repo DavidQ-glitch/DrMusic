@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -112,6 +113,7 @@ fun NowPlayingScreen(
     var showQueue by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
     var showSpeed by remember { mutableStateOf(false) }
+    var showVolume by remember { mutableStateOf(false) }
     val drag = remember { mutableFloatStateOf(0f) }
 
     BackHandler(onBack = onCollapse)
@@ -247,6 +249,9 @@ fun NowPlayingScreen(
                         )
                     }
                     IconButton(onClick = { showSpeed = true }) { Icon(Icons.Rounded.Speed, stringResource(R.string.speed)) }
+                    IconButton(onClick = { showVolume = true }) {
+                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.volume_boost_title))
+                    }
                     IconButton(onClick = { showQueue = true }) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.queue)) }
                 }
             }
@@ -256,6 +261,7 @@ fun NowPlayingScreen(
     if (showQueue) QueueSheet(vm, accent) { showQueue = false }
     if (showSleep) SleepTimerDialog(vm) { showSleep = false }
     if (showSpeed) SpeedDialog(vm) { showSpeed = false }
+    if (showVolume) com.drmusic.player.ui.equalizer.VolumeBoostDialog(onDismiss = { showVolume = false })
 }
 
 @Composable

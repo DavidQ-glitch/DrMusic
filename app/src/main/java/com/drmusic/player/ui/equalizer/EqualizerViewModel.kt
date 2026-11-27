@@ -90,7 +90,9 @@ class EqualizerViewModel @Inject constructor(
 
     fun setBass(v: Int) = update { it.copy(enabled = true, bassBoost = v.coerceIn(0, 1000)) }
     fun setVirtualizer(v: Int) = update { it.copy(enabled = true, virtualizer = v.coerceIn(0, 1000)) }
-    fun setLoudness(v: Int) = update { it.copy(enabled = true, loudnessGainMb = v.coerceIn(0, 1500)) }
+    /** El volumen extra y el nivelador funcionan aunque el ecualizador esté apagado. */
+    fun setLoudness(v: Int) = update { it.copy(loudnessGainMb = v.coerceIn(0, 1500)) }
+    fun setAutoLevel(on: Boolean) = update(true) { it.copy(autoLevel = on) }
 
     fun saveCurrentAs(name: String) {
         val e = _eq.value ?: return

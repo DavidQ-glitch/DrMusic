@@ -108,6 +108,11 @@
     <string name="eq_virtualizer">Surround</string>
     <string name="eq_loudness">Extra loudness</string>
     <string name="eq_not_supported">Not available</string>
+    <string name="volume_boost_title">Volume</string>
+    <string name="volume_boost_unavailable">This phone does not allow raising the volume above the system maximum.</string>
+    <string name="auto_level">Auto-level volume</string>
+    <string name="auto_level_desc">Raises quiet songs automatically, without touching loud ones</string>
+    <string name="volume_boost_hint">Adds volume above the phone\'s maximum. Works even with the equalizer off.</string>
     <string name="name">Name</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>

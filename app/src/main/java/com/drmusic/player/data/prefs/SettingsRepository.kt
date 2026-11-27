@@ -49,6 +49,8 @@ data class EqSettings(
     val bassBoost: Int = 0,      // 0..1000
     val virtualizer: Int = 0,    // 0..1000
     val loudnessGainMb: Int = 0, // 0..1500
+    /** Nivelador automático de volumen (sube las canciones que suenan bajo). */
+    val autoLevel: Boolean = false,
 )
 
 /** Cola guardada para "reanudar donde quedó". */
@@ -80,6 +82,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val EQ_BASS = intPreferencesKey("eq_bass")
         val EQ_VIRT = intPreferencesKey("eq_virtualizer")
         val EQ_LOUD = intPreferencesKey("eq_loudness")
+        val EQ_AUTO_LEVEL = booleanPreferencesKey("eq_auto_level")
         val EQ_USER_PRESETS = stringPreferencesKey("eq_user_presets")
 
         val RESUME_IDS = stringPreferencesKey("resume_ids")
@@ -116,6 +119,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             bassBoost = p[K.EQ_BASS] ?: 0,
             virtualizer = p[K.EQ_VIRT] ?: 0,
             loudnessGainMb = p[K.EQ_LOUD] ?: 0,
+            autoLevel = p[K.EQ_AUTO_LEVEL] ?: false,
         )
     }.distinctUntilChanged()
 
@@ -162,6 +166,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             it[K.EQ_BASS] = next.bassBoost
             it[K.EQ_VIRT] = next.virtualizer
             it[K.EQ_LOUD] = next.loudnessGainMb
+            it[K.EQ_AUTO_LEVEL] = next.autoLevel
         }
     }
 

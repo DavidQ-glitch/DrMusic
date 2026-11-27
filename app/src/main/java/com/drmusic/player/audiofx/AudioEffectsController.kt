@@ -10,6 +10,8 @@ import android.util.Log
 import com.drmusic.player.data.prefs.EqSettings
 import com.drmusic.player.data.prefs.SettingsRepository
 import com.drmusic.player.di.AppScope
+import com.drmusic.player.visualizer.AudioTap
+import kotlinx.coroutines.delay
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,12 +38,14 @@ data class EqCapabilities(
  * Engancha Equalizer, BassBoost, Virtualizer y LoudnessEnhancer al audioSessionId de
  * ExoPlayer y les aplica el estado guardado en DataStore.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Singleton
 @Suppress("DEPRECATION") // Virtualizer: deprecado en API 37 a favor de Spatializer, sigue funcionando
 class AudioEffectsController @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settings: SettingsRepository,
     @AppScope private val scope: CoroutineScope,
+    private val tap: AudioTap,
 ) {
     private var sessionId = 0
     private var eq: Equalizer? = null
@@ -56,6 +60,7 @@ class AudioEffectsController @Inject constructor(
     init {
         scope.launch(Dispatchers.Main) { settings.eq.collect { current = it; applyAll(it) } }
         probe()
+        startLeveler()
     }
 
     /** Lee las capacidades con una sesión temporal (antes de que haya reproducción). */
@@ -127,8 +132,35 @@ class AudioEffectsController @Inject constructor(
         runCatching {
             virt?.let { v -> v.enabled = s.enabled && s.virtualizer > 0; if (v.strengthSupported) v.setStrength(s.virtualizer.toShort()) }
         }
+        applyLoudness(s)
+    }
+
+    /**
+     * Volumen extra + nivelador automático. Funcionan aunque el ecualizador esté apagado,
+     * porque subir canciones bajas no depende de ecualizar. LoudnessEnhancer limita los picos.
+     */
+    private fun applyLoudness(s: EqSettings) {
+        val totalMb = (s.loudnessGainMb + if (s.autoLevel) (autoGainDb * 100).toInt() else 0).coerceIn(0, MAX_TOTAL_MB)
         runCatching {
-            loud?.let { l -> l.enabled = s.enabled && s.loudnessGainMb > 0; l.setTargetGain(s.loudnessGainMb) }
+            loud?.let { l -> l.enabled = totalMb > 0; l.setTargetGain(totalMb) }
+        }
+    }
+
+    /** Ganancia actual del nivelador automático, en dB. */
+    @Volatile var autoGainDb = 0f
+        private set
+
+    private fun startLeveler() {
+        scope.launch(Dispatchers.Main) {
+            while (true) {
+                delay(LEVELER_TICK_MS)
+                val s = current
+                if (!s.autoLevel || loud == null) { if (autoGainDb != 0f) { autoGainDb = 0f; applyLoudness(s) }; continue }
+                // Solo con audio sonando: si no llegó PCM hace rato, se mantiene la ganancia
+                if (System.nanoTime() - tap.lastWriteNanos > 600_000_000L) continue
+                val next = AutoLeveler.next(autoGainDb, tap.rmsDb)
+                if (next != autoGainDb) { autoGainDb = next; applyLoudness(s) }
+            }
         }
     }
 
@@ -138,5 +170,10 @@ class AudioEffectsController @Inject constructor(
         sessionId = 0
     }
 
-    private companion object { const val TAG = "AudioEffects" }
+    private companion object {
+        const val TAG = "AudioEffects"
+        const val LEVELER_TICK_MS = 400L
+        /** Tope de volumen extra + nivelador: 18 dB. */
+        const val MAX_TOTAL_MB = 1800
+    }
 }

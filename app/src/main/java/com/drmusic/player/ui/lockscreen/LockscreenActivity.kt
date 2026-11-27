@@ -93,7 +93,7 @@ class LockscreenActivity : ComponentActivity() {
             DrMusicTheme(s?.theme ?: AppTheme.NEON, s?.visualizerColors ?: VisualizerColors.THEME) {
                 LockscreenPlayer(
                     style = s?.lockscreenVisualizerStyle ?: VisualizerStyle.NEON_PEAKS,
-                    onClose = ::finish,
+                    onClose = ::finishAndRemoveTask,
                     onUnlock = ::unlock,
                 )
             }

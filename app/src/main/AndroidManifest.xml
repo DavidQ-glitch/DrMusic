@@ -47,6 +47,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Tocar el reproductor del sistema: visualizador si está bloqueado, app si no -->
+        <activity
+            android:name=".ui.lockscreen.PlayerLaunchActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.drmusic.player.lockscreen"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".ui.lockscreen.LockscreenActivity"
             android:exported="false"

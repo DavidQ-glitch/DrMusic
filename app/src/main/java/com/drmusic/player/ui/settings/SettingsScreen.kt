@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drmusic.player.BuildConfig
 import com.drmusic.player.R
 import com.drmusic.player.domain.VisualizerStyle
+import com.drmusic.player.domain.BottomBarStyle
 import com.drmusic.player.ui.common.LocalAppActions
 import com.drmusic.player.ui.common.LocalBottomInset
 import com.drmusic.player.ui.player.PlayerViewModel
@@ -103,6 +104,8 @@ fun SettingsScreen(
             Section(R.string.set_appearance) {
                 Label(R.string.set_theme)
                 ThemePicker(s.theme, vm::setTheme)
+                Label(R.string.set_bottom_bar)
+                BottomBarPicker(s.bottomBarStyle, vm::setBottomBarStyle)
                 Label(R.string.set_visualizer_colors)
                 VisualizerColorsPicker(s.visualizerColors, vm::setVisualizerColors)
                 Label(R.string.set_visualizer)
@@ -303,6 +306,23 @@ private fun ThemePicker(current: AppTheme, onPick: (AppTheme) -> Unit) {
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 )
             }
+        }
+    }
+}
+
+/** Estilo de la base de la pantalla: cómo se separa la lista del mini-reproductor y los botones de Android. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BottomBarPicker(current: BottomBarStyle, onPick: (BottomBarStyle) -> Unit) {
+    val labels = mapOf(
+        BottomBarStyle.SOLID to R.string.bb_solid,
+        BottomBarStyle.FADE to R.string.bb_fade,
+        BottomBarStyle.INTEGRATED to R.string.bb_integrated,
+        BottomBarStyle.GLASS to R.string.bb_glass,
+    )
+    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BottomBarStyle.entries.forEach { st ->
+            FilterChip(st == current, { onPick(st) }, { Text(stringResource(labels.getValue(st))) })
         }
     }
 }

@@ -16,6 +16,17 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import com.drmusic.player.domain.BottomBarStyle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.LockOpen
@@ -83,7 +94,11 @@ class FeatureSlots(
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun AppRoot(hasAudioPermission: Boolean, slots: FeatureSlots) {
+fun AppRoot(
+    hasAudioPermission: Boolean,
+    slots: FeatureSlots,
+    bottomBarStyle: BottomBarStyle = BottomBarStyle.SOLID,
+) {
     val nav = rememberNavController()
     val library: LibraryViewModel = hiltViewModel()
     val player: PlayerViewModel = hiltViewModel()
@@ -111,11 +126,15 @@ fun AppRoot(hasAudioPermission: Boolean, slots: FeatureSlots) {
         )
     }
     val hasMini = playerState.current != null
+    // Altura de los botones de Android: la lista tiene que reservarla para no quedar debajo
+    val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomInset = navBar + miniBlockHeight(bottomBarStyle, hasMini) +
+        (if (bottomBarStyle == BottomBarStyle.FADE) 24.dp else 8.dp)
 
     CompositionLocalProvider(
         LocalAppActions provides actions,
         LocalCurrentMediaId provides playerState.current?.mediaId,
-        LocalBottomInset provides if (hasMini) MiniPlayerHeight + 24.dp else 0.dp,
+        LocalBottomInset provides bottomInset,
     ) {
         SharedTransitionLayout(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Box(Modifier.fillMaxSize()) {
@@ -182,9 +201,11 @@ fun AppRoot(hasAudioPermission: Boolean, slots: FeatureSlots) {
                         )
                     } else {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                            BottomBackdrop(bottomBarStyle, hasMini, navBar)
                             MiniPlayer(
                                 state = playerState, vm = player, onExpand = { expanded = true },
                                 shared = this@SharedTransitionLayout, animated = this@AnimatedContent,
+                                integrated = bottomBarStyle == BottomBarStyle.INTEGRATED,
                             )
                         }
                     }
@@ -204,6 +225,40 @@ fun AppRoot(hasAudioPermission: Boolean, slots: FeatureSlots) {
             )
         }
         playlistPicker?.let { songs -> slots.addToPlaylist(songs) { playlistPicker = null } }
+    }
+}
+
+/** Alto que ocupa el mini-reproductor (sin contar los botones de Android). */
+private fun miniBlockHeight(style: BottomBarStyle, hasMini: Boolean): Dp = when {
+    !hasMini -> 0.dp
+    style == BottomBarStyle.INTEGRATED -> MiniPlayerHeight + 8.dp
+    else -> MiniPlayerHeight + 16.dp
+}
+
+/**
+ * Base de la pantalla detrás del mini-reproductor y de los botones de Android,
+ * para que la lista no se vea "pisada" ni transparente debajo de ellos.
+ */
+@Composable
+private fun BottomBackdrop(style: BottomBarStyle, hasMini: Boolean, navBar: Dp) {
+    val scheme = MaterialTheme.colorScheme
+    val height = navBar + miniBlockHeight(style, hasMini)
+    val base = Modifier.fillMaxWidth()
+    when (style) {
+        BottomBarStyle.SOLID -> Box(base.height(height).background(scheme.background))
+        BottomBarStyle.FADE -> Box(
+            base.height(height + 64.dp).background(
+                Brush.verticalGradient(0f to Color.Transparent, 0.45f to scheme.background, 1f to scheme.background),
+            ),
+        )
+        BottomBarStyle.INTEGRATED -> Column(base) {
+            HorizontalDivider(color = scheme.outline.copy(alpha = 0.35f))
+            Box(base.height(height).background(scheme.surfaceContainerHigh))
+        }
+        BottomBarStyle.GLASS -> Column(base) {
+            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            Box(base.height(height).background(scheme.surfaceContainer.copy(alpha = 0.82f)))
+        }
     }
 }
 

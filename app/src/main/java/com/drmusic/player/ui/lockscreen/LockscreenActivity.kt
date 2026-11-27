@@ -57,6 +57,7 @@ import com.drmusic.player.R
 import com.drmusic.player.data.prefs.SettingsRepository
 import com.drmusic.player.ui.common.ArtworkImage
 import com.drmusic.player.ui.player.PlayerViewModel
+import com.drmusic.player.ui.player.SeekBar
 import com.drmusic.player.ui.player.rememberArtworkColors
 import com.drmusic.player.ui.theme.AppTheme
 import com.drmusic.player.ui.theme.VisualizerColors
@@ -171,7 +172,10 @@ private fun LockscreenPlayer(style: VisualizerStyle, onClose: () -> Unit, onUnlo
                 Spacer(Modifier.height(20.dp))
                 Text(song.title, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 Text(song.artist, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(8.dp))
+                // Barra para adelantar o retroceder la canción sin desbloquear
+                SeekBar(vm, state.durationMs, colors.accent, timeColor = Color.White.copy(alpha = 0.7f))
+                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     IconButton(onClick = vm::previous) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous), tint = Color.White, modifier = Modifier.size(36.dp)) }
                     val onAccent = if (colors.accent.luminance() > 0.5f) Color.Black else Color.White

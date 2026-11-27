@@ -159,6 +159,11 @@
     <string name="vis_mirror">Espejo</string>
     <string name="vis_circle">Circular</string>
     <string name="vis_wave">Onda</string>
+    <string name="set_bottom_bar">Base de la pantalla</string>
+    <string name="bb_solid">Base sólida</string>
+    <string name="bb_fade">Desvanecido</string>
+    <string name="bb_integrated">Barra integrada</string>
+    <string name="bb_glass">Vidrio</string>
     <string name="set_visualizer_colors">Colores del visualizador</string>
     <string name="vc_theme">Del tema</string>
     <string name="vc_galaxy">Galaxia</string>

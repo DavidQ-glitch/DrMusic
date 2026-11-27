@@ -149,6 +149,11 @@
     <string name="vis_mirror">Mirror</string>
     <string name="vis_circle">Circle</string>
     <string name="vis_wave">Wave</string>
+    <string name="set_bottom_bar">Screen bottom</string>
+    <string name="bb_solid">Solid</string>
+    <string name="bb_fade">Fade</string>
+    <string name="bb_integrated">Integrated bar</string>
+    <string name="bb_glass">Glass</string>
     <string name="set_visualizer_colors">Visualizer colors</string>
     <string name="vc_theme">From theme</string>
     <string name="vc_galaxy">Galaxy</string>

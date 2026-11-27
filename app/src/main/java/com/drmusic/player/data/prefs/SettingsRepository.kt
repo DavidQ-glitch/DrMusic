@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.drmusic.player.audiofx.UserPreset
+import com.drmusic.player.domain.BottomBarStyle
 import com.drmusic.player.domain.SongSort
 import kotlinx.serialization.json.Json
 import com.drmusic.player.domain.VisualizerStyle
@@ -31,6 +32,7 @@ data class AppSettings(
     val excludedFolders: Set<String> = emptySet(),
     val minDurationSec: Int = 30,
     val lockscreenPlayer: Boolean = false,
+    val bottomBarStyle: BottomBarStyle = BottomBarStyle.SOLID,
     val visualizerColors: VisualizerColors = VisualizerColors.THEME,
     val lockscreenVisualizerStyle: VisualizerStyle = VisualizerStyle.NEON_PEAKS,
     val checkUpdatesOnStart: Boolean = true,
@@ -67,6 +69,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val EXCLUDED = stringSetPreferencesKey("excluded_folders")
         val MIN_DURATION = intPreferencesKey("min_duration_sec")
         val LOCKSCREEN = booleanPreferencesKey("lockscreen_player")
+        val BOTTOM_BAR = stringPreferencesKey("bottom_bar_style")
         val VIS_COLORS = stringPreferencesKey("visualizer_colors")
         val LOCK_VIS_STYLE = stringPreferencesKey("lockscreen_visualizer_style")
         val CHECK_UPDATES = booleanPreferencesKey("check_updates_on_start")
@@ -100,6 +103,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             excludedFolders = p[K.EXCLUDED] ?: emptySet(),
             minDurationSec = p[K.MIN_DURATION] ?: 30,
             lockscreenPlayer = p[K.LOCKSCREEN] ?: false,
+            bottomBarStyle = enumOrDefault(BottomBarStyle.entries.toTypedArray(), p[K.BOTTOM_BAR], BottomBarStyle.SOLID),
             visualizerColors = VisualizerColors.fromName(p[K.VIS_COLORS]),
             lockscreenVisualizerStyle = enumOrDefault(VisualizerStyle.entries.toTypedArray(), p[K.LOCK_VIS_STYLE], VisualizerStyle.NEON_PEAKS),
             checkUpdatesOnStart = p[K.CHECK_UPDATES] ?: true,
@@ -148,6 +152,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setExcludedFolders(v: Set<String>) = store.edit { it[K.EXCLUDED] = v }
     suspend fun setMinDuration(sec: Int) = store.edit { it[K.MIN_DURATION] = sec.coerceIn(0, 300) }
     suspend fun setLockscreenPlayer(v: Boolean) = store.edit { it[K.LOCKSCREEN] = v }
+    suspend fun setBottomBarStyle(s: BottomBarStyle) = store.edit { it[K.BOTTOM_BAR] = s.name }
     suspend fun setVisualizerColors(c: VisualizerColors) = store.edit { it[K.VIS_COLORS] = c.name }
     suspend fun setLockscreenVisualizerStyle(s: VisualizerStyle) = store.edit { it[K.LOCK_VIS_STYLE] = s.name }
     suspend fun setCheckUpdatesOnStart(v: Boolean) = store.edit { it[K.CHECK_UPDATES] = v }

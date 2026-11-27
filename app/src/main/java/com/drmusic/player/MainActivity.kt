@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
                         })
                     } else {
                         val slots = remember { featureSlots() }
-                        AppRoot(hasAudioPermission = hasPermission, slots = slots)
+                        AppRoot(hasAudioPermission = hasPermission, slots = slots, bottomBarStyle = s.bottomBarStyle)
                         val updates: UpdateViewModel = hiltViewModel(this@MainActivity)
                         LaunchedEffect(Unit) { updates.autoCheck() }
                         UpdateDialog(updates)

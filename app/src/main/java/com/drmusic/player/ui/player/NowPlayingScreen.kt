@@ -265,7 +265,12 @@ fun NowPlayingScreen(
 }
 
 @Composable
-private fun SeekBar(vm: PlayerViewModel, durationMs: Long, accent: Color) {
+internal fun SeekBar(
+    vm: PlayerViewModel,
+    durationMs: Long,
+    accent: Color,
+    timeColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     val position by vm.position.collectAsStateWithLifecycle(0L)
     var dragging by remember { mutableStateOf<Float?>(null) }
     val max = durationMs.coerceAtLeast(1).toFloat()
@@ -279,9 +284,9 @@ private fun SeekBar(vm: PlayerViewModel, durationMs: Long, accent: Color) {
             colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent),
         )
         Row(Modifier.fillMaxWidth()) {
-            Text(formatDuration(value.toLong()), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(formatDuration(value.toLong()), style = MaterialTheme.typography.labelMedium, color = timeColor)
             Spacer(Modifier.weight(1f))
-            Text(formatDuration(durationMs), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(formatDuration(durationMs), style = MaterialTheme.typography.labelMedium, color = timeColor)
         }
     }
 }

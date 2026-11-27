@@ -60,23 +60,29 @@ fun MiniPlayer(
     shared: SharedTransitionScope,
     animated: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
+    /** Barra integrada: a todo el ancho, sin bordes ni sombra (la base la pinta AppRoot). */
+    integrated: Boolean = false,
 ) {
     val song = state.current ?: return
     val position by vm.position.collectAsStateWithLifecycle(0L)
     val colors = rememberArtworkColors(song)
     val haptic = LocalHapticFeedback.current
-    var dragged = remember { mutableFloatStateOf(0f) }
+    val dragged = remember { mutableFloatStateOf(0f) }
 
     with(shared) {
         Column(
             modifier
                 .navigationBarsPadding()
-                .padding(horizontal = 10.dp, vertical = 8.dp)
-                .fillMaxWidth()
-                .shadow(16.dp, MaterialTheme.shapes.large, ambientColor = colors.accent, spotColor = colors.accent)
-                .clip(MaterialTheme.shapes.large)
+                .then(
+                    if (integrated) Modifier.padding(vertical = 4.dp).fillMaxWidth()
+                    else Modifier
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .fillMaxWidth()
+                        .shadow(16.dp, MaterialTheme.shapes.large, ambientColor = colors.accent, spotColor = colors.accent)
+                        .clip(MaterialTheme.shapes.large),
+                )
                 .sharedBounds(rememberSharedContentState("player_container"), animated)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(if (integrated) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh)
                 .clickable(onClick = onExpand)
                 .draggable(
                     orientation = Orientation.Vertical,

@@ -55,6 +55,63 @@ La app consulta `https://api.github.com/repos/DavidQ-glitch/DrMusic/releases/lat
 
 Antes de instalar, la app verifica que el APK descargado sea `com.drmusic.player`, tenga un `versionCode` mayor y esté firmado con el **mismo certificado** que la app instalada.
 
+
+## 5. Compilar y publicar desde GitHub (sin la PC)
+
+Hay dos flujos en `.github/workflows/`:
+
+- **Compilar APK** (`build-apk.yml`): en cada `push`, corre los tests y genera la APK de prueba (`.debug`). Se baja desde **Actions →** la ejecución **→ Artifacts → DrMusic-debug-apk** (es un `.zip` con la APK adentro). Funciona también desde el celular.
+- **Publicar versión** (`release.yml`): al subir un tag `vX.Y.Z`, compila la APK **firmada**, la adjunta a una Release nueva y usa como descripción `release-notes/vX.Y.Z.md`. Esa Release es la que detecta la auto-actualización.
+
+### Configurar la firma (una sola vez, desde la PC)
+
+GitHub necesita tu keystore para firmar. Se guarda cifrado como secreto del repositorio; nunca queda en el código.
+
+1. En PowerShell, en la carpeta donde está `drmusic-release.jks`:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("drmusic-release.jks")) | Set-Clipboard
+   ```
+
+   Eso copia el keystore como texto al portapapeles.
+2. En GitHub → el repositorio → **Settings → Secrets and variables → Actions → New repository secret**, crea estos cuatro (los valores son los de tu `keystore.properties`):
+
+   | Nombre | Valor |
+   |---|---|
+   | `KEYSTORE_BASE64` | lo que copiaste en el paso 1 |
+   | `STORE_PASSWORD` | `storePassword` |
+   | `KEY_ALIAS` | `keyAlias` (normalmente `drmusic`) |
+   | `KEY_PASSWORD` | `keyPassword` |
+
+Si falta alguno, el flujo «Publicar versión» se detiene con un aviso y no publica nada.
+
+### Publicar una versión
+
+1. Sube `versionCode` y `versionName` en `app/build.gradle.kts` y escribe `release-notes/vX.Y.Z.md`.
+2. Llévalo a `main` y crea el tag:
+
+   ```powershell
+   git checkout main
+   git pull
+   git tag v1.2.1
+   git push origin v1.2.1
+   ```
+
+   También puedes crearlo desde GitHub → **Releases → Draft a new release → Choose a tag** escribiendo `v1.2.1`, pero en ese caso **no publiques la Release a mano**: guárdala como borrador o, mejor, usa el comando de arriba, porque el flujo crea la Release él mismo y fallaría si ya existe.
+3. El flujo comprueba que el tag coincida con `versionName`; si no coincide, no publica.
+
+## 6. Probar la calidad de sonido (v1.2.1)
+
+Prueba con la APK de prueba (`.debug`, se instala al lado de la normal), conectada por Bluetooth al estéreo del auto:
+
+1. **Canción que antes distorsionaba**, con «Nivelar volumen automáticamente» activado y «Priorizar calidad de sonido» activado: no debería distorsionar. Compara apagando «Priorizar calidad» (comportamiento anterior).
+2. **Canción baja** (grabación vieja o en vivo): debe subir, aunque quizás menos que antes si tiene golpes fuertes.
+3. **Ecualizador con graves altos** (preset con graves + «Refuerzo de graves» al máximo): no debería saturar. Va a sonar algo más bajo: compensa con el volumen del estéreo.
+4. **Volumen extra** en +10 dB: en canciones ya fuertes casi no sube (es lo esperado con calidad priorizada).
+5. **Crossfade** activado: el fundido entre canciones no debería distorsionar.
+
+Si algo todavía distorsiona, anota la canción, los ajustes del ecualizador y si estaba en Bluetooth o con cable.
+
 ---
 
 ## Arquitectura

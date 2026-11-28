@@ -1,0 +1,85 @@
+name: Publicar versión
+
+# Se ejecuta solo al subir un tag vX.Y.Z (por ejemplo: git tag v1.2.1 && git push origin v1.2.1).
+# Compila la APK firmada con el keystore guardado en los secretos del repositorio y crea la
+# Release en GitHub, que es lo que detecta la auto-actualización de los teléfonos.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar que el tag coincide con versionName
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::El tag $GITHUB_REF_NAME no coincide con versionName $VERSION en app/build.gradle.kts"
+            exit 1
+          fi
+
+      - name: Comprobar secretos de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for v in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Falta el secreto $v (ver README, sección 5)"; exit 1; fi
+          done
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Preparar keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/drmusic-release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/drmusic-release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Tests unitarios
+        run: bash ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Compilar APK firmada
+        run: bash ./gradlew assembleRelease --stacktrace
+
+      - name: Verificar que la APK quedó firmada
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::No se generó $APK (¿salió app-release-unsigned.apk? revisa los secretos)"; ls app/build/outputs/apk/release/; exit 1
+          fi
+          cp "$APK" "DrMusic-$GITHUB_REF_NAME.apk"
+
+      - name: Crear la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="release-notes/$GITHUB_REF_NAME.md"
+          if [ -f "$NOTES" ]; then ARGS=(--notes-file "$NOTES"); else ARGS=(--generate-notes); fi
+          gh release create "$GITHUB_REF_NAME" "DrMusic-$GITHUB_REF_NAME.apk" --title "DrMusic $GITHUB_REF_NAME" "${ARGS[@]}"
+
+      - name: Borrar keystore
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP/drmusic-release.jks"

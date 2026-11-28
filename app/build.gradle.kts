@@ -22,8 +22,8 @@ android {
         applicationId = "com.drmusic.player"
         minSdk = 26
         targetSdk = 37
-        versionCode = 12
-        versionName = "1.2.1"
+        versionCode = 13
+        versionName = "1.2.2"
         buildConfigField("String", "UPDATE_REPO", "\"DavidQ-glitch/DrMusic\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

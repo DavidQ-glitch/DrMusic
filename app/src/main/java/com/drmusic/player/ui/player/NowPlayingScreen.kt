@@ -142,7 +142,7 @@ fun NowPlayingScreen(
         ) {
             // Fondo: carátula difuminada (Android 12+) o degradado con los colores de la carátula
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                ArtworkImage(song, Modifier.fillMaxSize().blur(80.dp).scale(1.3f), size = null, shape = MaterialTheme.shapes.extraSmall)
+                ArtworkImage(song, Modifier.fillMaxSize().blur(80.dp).scale(1.3f), size = null, shape = MaterialTheme.shapes.extraSmall, crossfade = true)
             }
             Box(
                 Modifier.fillMaxSize().background(
@@ -204,6 +204,7 @@ fun NowPlayingScreen(
                                 .sharedElement(rememberSharedContentState("artwork"), animated),
                             size = null,
                             shape = shape,
+                            crossfade = true,
                         )
                     }
                     HeartBurst(heartTick)

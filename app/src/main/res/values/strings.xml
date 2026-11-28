@@ -202,10 +202,12 @@
     <string name="set_lockscreen_visualizer">Estilo del visualizador en pantalla bloqueada</string>
     <string name="vis_preview_hint">Reproduce una canción para ver la vista previa en vivo.</string>
     <string name="set_playback">Reproducción</string>
-    <string name="set_crossfade">Crossfade</string>
+    <string name="set_mix">Enganchar temas</string>
+    <string name="set_mix_desc">Cuando una canción está por terminar, empieza la siguiente y suenan las dos juntas: una baja y la otra sube</string>
+    <string name="set_mix_length">Duración de la mezcla</string>
     <string name="set_gapless">Reproducción sin cortes (gapless)</string>
     <string name="set_gapless_desc">Desactívalo para dejar una breve pausa entre canciones</string>
-    <string name="set_gapless_disabled">No disponible con crossfade activo</string>
+    <string name="set_gapless_disabled">No disponible con \"Enganchar temas\" activo</string>
     <string name="set_sleep_desc">Detener la música tras un tiempo</string>
     <string name="set_library">Biblioteca</string>
     <string name="set_min_duration">Duración mínima de pista</string>

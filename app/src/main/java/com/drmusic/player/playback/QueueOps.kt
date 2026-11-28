@@ -48,6 +48,46 @@ object QueueOps {
         return (untilFade / 2).coerceIn(100, 5000)
     }
 
+    /** Cuánto antes de la mezcla se empieza a preparar la cola de la canción que termina. */
+    const val MIX_LEAD_MS = 1_000L
+
+    /** Distancia (por delante del principal) desde donde arranca la cola preparada. */
+    const val MIX_PREP_MS = 700L
+
+    /** Si la cola no está lista en este tiempo, no se mezcla y la canción termina normal. */
+    const val MIX_PREP_TIMEOUT_MS = 650L
+
+    /** Duración de la mezcla permitida en Ajustes ("Enganchar temas"). */
+    val MIX_RANGE_SEC = 1..5
+
+    /** Curva en "S": el volumen arranca y termina de cambiar despacio (sin saltos). */
+    fun mixEase(t: Float): Float {
+        val x = t.coerceIn(0f, 1f)
+        return x * x * (3 - 2 * x)
+    }
+
+    /** Volumen de la canción que sale y de la que entra en el instante [t] (0..1) de la mezcla. */
+    fun mixVolumes(t: Float, outGain: Float, inGain: Float): Pair<Float, Float> {
+        val e = mixEase(t)
+        val out = kotlin.math.cos(e * Math.PI / 2).toFloat() * (1f + (outGain - 1f) * e)
+        val inn = kotlin.math.sin(e * Math.PI / 2).toFloat() * (inGain + (1f - inGain) * e)
+        return out.coerceIn(0f, 1f) to inn.coerceIn(0f, 1f)
+    }
+
+    /**
+     * Ajuste para que las dos canciones suenen parejas (rock vs. clásica): se baja la más fuerte
+     * hacia el nivel de la otra. Devuelve (ganancia de la que sale, ganancia de la que entra).
+     */
+    fun mixLevelGains(outDb: Float, inDb: Float): Pair<Float, Float> {
+        if (outDb < SILENCE_DB || inDb < SILENCE_DB) return 1f to 1f // silencio: nada que igualar
+        val diff = inDb - outDb
+        val g = Math.pow(10.0, -kotlin.math.abs(diff) / 20.0).toFloat().coerceAtLeast(MIN_MIX_GAIN)
+        return if (diff > 0) 1f to g else g to 1f
+    }
+
+    private const val SILENCE_DB = -50f
+    private const val MIN_MIX_GAIN = 0.35f
+
     /** ¿Hay que empezar el crossfade ya? */
     fun shouldStartCrossfade(positionMs: Long, durationMs: Long, crossfadeMs: Long, hasNext: Boolean, repeatOne: Boolean): Boolean {
         if (crossfadeMs <= 0 || !hasNext || repeatOne || durationMs <= 0) return false

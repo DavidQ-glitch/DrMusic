@@ -29,6 +29,8 @@ data class AppSettings(
     val theme: AppTheme = AppTheme.NEON,
     val visualizerStyle: VisualizerStyle = VisualizerStyle.BARS,
     val crossfadeSec: Int = 0,
+    /** Duración elegida para "Enganchar temas" (se recuerda aunque esté apagado). */
+    val mixLengthSec: Int = 3,
     val gapless: Boolean = true,
     val excludedFolders: Set<String> = emptySet(),
     val minDurationSec: Int = 30,
@@ -67,6 +69,9 @@ data class EqSettings(
 /** Cola guardada para "reanudar donde quedó". */
 data class ResumeState(val mediaIds: List<String>, val index: Int, val positionMs: Long)
 
+/** Máximo de segundos de "Enganchar temas". */
+private const val MIX_MAX_SEC = 5
+
 @Singleton
 class SettingsRepository @Inject constructor(private val store: DataStore<Preferences>) {
 
@@ -74,6 +79,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val THEME = stringPreferencesKey("theme")
         val VIS_STYLE = stringPreferencesKey("visualizer_style")
         val CROSSFADE = intPreferencesKey("crossfade_sec")
+        val MIX_LENGTH = intPreferencesKey("mix_length_sec")
         val GAPLESS = booleanPreferencesKey("gapless")
         val EXCLUDED = stringSetPreferencesKey("excluded_folders")
         val MIN_DURATION = intPreferencesKey("min_duration_sec")
@@ -113,7 +119,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         AppSettings(
             theme = AppTheme.fromName(p[K.THEME]),
             visualizerStyle = enumOrDefault(VisualizerStyle.entries.toTypedArray(), p[K.VIS_STYLE], VisualizerStyle.BARS),
-            crossfadeSec = p[K.CROSSFADE] ?: 0,
+            crossfadeSec = (p[K.CROSSFADE] ?: 0).coerceIn(0, MIX_MAX_SEC),
+            mixLengthSec = (p[K.MIX_LENGTH] ?: p[K.CROSSFADE]?.takeIf { it > 0 } ?: 3).coerceIn(1, MIX_MAX_SEC),
             gapless = p[K.GAPLESS] ?: true,
             excludedFolders = p[K.EXCLUDED] ?: emptySet(),
             minDurationSec = p[K.MIN_DURATION] ?: 30,
@@ -168,7 +175,19 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
 
     suspend fun setTheme(t: AppTheme) = store.edit { it[K.THEME] = t.name }
     suspend fun setVisualizerStyle(s: VisualizerStyle) = store.edit { it[K.VIS_STYLE] = s.name }
-    suspend fun setCrossfade(sec: Int) = store.edit { it[K.CROSSFADE] = sec.coerceIn(0, 12) }
+    suspend fun setCrossfade(sec: Int) = store.edit { it[K.CROSSFADE] = sec.coerceIn(0, MIX_MAX_SEC) }
+
+    /** "Enganchar temas": encendido usa la duración elegida, apagado deja la mezcla en 0. */
+    suspend fun setMixEnabled(on: Boolean) = store.edit {
+        val len = (it[K.MIX_LENGTH] ?: 3).coerceIn(1, MIX_MAX_SEC)
+        it[K.CROSSFADE] = if (on) len else 0
+    }
+
+    suspend fun setMixLength(sec: Int) = store.edit {
+        val len = sec.coerceIn(1, MIX_MAX_SEC)
+        it[K.MIX_LENGTH] = len
+        if ((it[K.CROSSFADE] ?: 0) > 0) it[K.CROSSFADE] = len
+    }
     suspend fun setGapless(v: Boolean) = store.edit { it[K.GAPLESS] = v }
     suspend fun setExcludedFolders(v: Set<String>) = store.edit { it[K.EXCLUDED] = v }
     suspend fun setMinDuration(sec: Int) = store.edit { it[K.MIN_DURATION] = sec.coerceIn(0, 300) }

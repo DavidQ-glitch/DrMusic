@@ -195,12 +195,12 @@ private fun LockscreenPlayer(
                 // Modo ahorro de batería: solo la carátula, sin visualizador animado
                 if (saver) androidx.compose.foundation.layout.BoxWithConstraints(
                     Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center,
-                ) { ArtworkImage(song, size = minOf(maxWidth, maxHeight) * 0.8f, shape = MaterialTheme.shapes.large) }
+                ) { ArtworkImage(song, size = minOf(maxWidth, maxHeight) * 0.8f, shape = MaterialTheme.shapes.large, crossfade = true) }
                 // Carátula + visualizador con el diseño elegido para la pantalla bloqueada
                 else VisualizerStage(
                     isPlaying = state.isPlaying,
                     modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp),
-                    artwork = { m, shape -> ArtworkImage(song, m, size = null, shape = shape) },
+                    artwork = { m, shape -> ArtworkImage(song, m, size = null, shape = shape, crossfade = true) },
                     layoutOverride = layout,
                     styleOverride = style,
                     artworkColors = listOf(colors.accent, colors.muted),

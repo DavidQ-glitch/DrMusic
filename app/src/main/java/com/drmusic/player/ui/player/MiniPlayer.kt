@@ -105,7 +105,7 @@ fun MiniPlayer(
         ) {
             Row(Modifier.height(MiniPlayerHeight - 4.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 ArtworkImage(
-                    song, size = 48.dp,
+                    song, size = 48.dp, crossfade = true,
                     modifier = Modifier.sharedElement(rememberSharedContentState("artwork"), animated),
                 )
                 Spacer(Modifier.width(12.dp))

@@ -192,10 +192,12 @@
     <string name="set_lockscreen_visualizer">Lock screen visualizer style</string>
     <string name="vis_preview_hint">Play a song to see the live preview.</string>
     <string name="set_playback">Playback</string>
-    <string name="set_crossfade">Crossfade</string>
+    <string name="set_mix">Blend songs</string>
+    <string name="set_mix_desc">When a song is about to end, the next one starts and both play together: one fades out as the other fades in</string>
+    <string name="set_mix_length">Blend length</string>
     <string name="set_gapless">Gapless playback</string>
     <string name="set_gapless_desc">Turn off to leave a short pause between songs</string>
-    <string name="set_gapless_disabled">Not available while crossfade is on</string>
+    <string name="set_gapless_disabled">Not available while \"Blend songs\" is on</string>
     <string name="set_sleep_desc">Stop the music after a while</string>
     <string name="set_library">Library</string>
     <string name="set_min_duration">Minimum track length</string>

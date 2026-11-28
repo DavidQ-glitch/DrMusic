@@ -1,5 +1,7 @@
 package com.drmusic.player.ui.player
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -30,7 +32,8 @@ fun rememberArtworkColors(song: Song?): ArtworkColors {
     val scheme = MaterialTheme.colorScheme
     val fallback = ArtworkColors(scheme.primary, scheme.surface, scheme.surfaceVariant)
     val context = LocalContext.current
-    var colors by remember(song?.id) { mutableStateOf(fallback) }
+    // Sin reiniciar por canción: el color anterior se mantiene hasta que se calcula el nuevo
+    var colors by remember { mutableStateOf(fallback) }
     LaunchedEffect(song?.id, fallback) {
         if (song == null) { colors = fallback; return@LaunchedEffect }
         val request = ImageRequest.Builder(context).data(song.artwork()).size(160).allowHardware(false).build()
@@ -45,5 +48,11 @@ fun rememberArtworkColors(song: Song?): ArtworkColors {
             )
         }
     }
-    return colors
+    // Transición suave entre los colores de una canción y la siguiente
+    val spec = tween<Color>(900)
+    return ArtworkColors(
+        accent = animateColorAsState(colors.accent, spec, label = "accent").value,
+        dark = animateColorAsState(colors.dark, spec, label = "dark").value,
+        muted = animateColorAsState(colors.muted, spec, label = "muted").value,
+    )
 }

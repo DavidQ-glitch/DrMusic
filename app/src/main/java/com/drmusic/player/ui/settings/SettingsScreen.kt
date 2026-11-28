@@ -120,12 +120,17 @@ fun SettingsScreen(
             }
 
             Section(R.string.set_playback) {
-                var cf by remember(s.crossfadeSec) { mutableFloatStateOf(s.crossfadeSec.toFloat()) }
-                SliderItem(
-                    R.string.set_crossfade,
-                    if (cf.roundToInt() == 0) stringResource(R.string.off) else stringResource(R.string.seconds_value, cf.roundToInt()),
-                    cf, 0f..12f, 11, { cf = it }, { vm.setCrossfade(cf.roundToInt()) },
-                )
+                // Enganchar temas: el final de una canción se mezcla con el inicio de la siguiente
+                val mixOn = s.crossfadeSec > 0
+                SwitchItem(R.string.set_mix, stringResource(R.string.set_mix_desc), mixOn, onChange = vm::setMixEnabled)
+                if (mixOn) {
+                    var mix by remember(s.mixLengthSec) { mutableFloatStateOf(s.mixLengthSec.toFloat()) }
+                    SliderItem(
+                        R.string.set_mix_length,
+                        stringResource(R.string.seconds_value, mix.roundToInt()),
+                        mix, 1f..5f, 3, { mix = it }, { vm.setMixLength(mix.roundToInt()) },
+                    )
+                }
                 SwitchItem(
                     R.string.set_gapless,
                     stringResource(if (s.crossfadeSec > 0) R.string.set_gapless_disabled else R.string.set_gapless_desc),

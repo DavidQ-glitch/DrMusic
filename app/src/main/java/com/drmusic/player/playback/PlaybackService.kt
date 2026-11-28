@@ -100,7 +100,7 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
 
-        crossfade = CrossfadeController(this, player, audioAttributes, scope) { settings.crossfadeSec * 1000L }
+        crossfade = CrossfadeController(this, player, audioAttributes, scope, audioTap) { settings.crossfadeSec * 1000L }
 
         session = MediaLibrarySession.Builder(this, player, LibraryCallback())
             .setSessionActivity(
@@ -212,8 +212,8 @@ class PlaybackService : MediaLibraryService() {
                         player.play()
                     }
                 }
-            } else if (crossfade.isFading) {
-                crossfade.cancelFade() // salto manual durante el fundido
+            } else if (crossfade.isFading && !crossfade.consumeOwnSkip()) {
+                crossfade.cancelFade() // salto manual durante la mezcla (no el que hace la propia mezcla)
             }
         }
 

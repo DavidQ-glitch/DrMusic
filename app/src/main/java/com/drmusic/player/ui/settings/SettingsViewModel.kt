@@ -28,7 +28,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setTheme(t: AppTheme) = viewModelScope.launch { repo.setTheme(t) }
     fun setVisualizer(s: VisualizerStyle) = viewModelScope.launch { repo.setVisualizerStyle(s) }
-    fun setCrossfade(sec: Int) = viewModelScope.launch { repo.setCrossfade(sec) }
+    fun setMixEnabled(on: Boolean) = viewModelScope.launch { repo.setMixEnabled(on) }
+    fun setMixLength(sec: Int) = viewModelScope.launch { repo.setMixLength(sec) }
     fun setGapless(v: Boolean) = viewModelScope.launch { repo.setGapless(v) }
     fun setMinDuration(sec: Int) = viewModelScope.launch { repo.setMinDuration(sec) }
     fun setExcluded(folders: Set<String>) = viewModelScope.launch { repo.setExcludedFolders(folders) }

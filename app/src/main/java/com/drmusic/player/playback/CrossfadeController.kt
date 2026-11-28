@@ -10,8 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.cos
-import kotlin.math.sin
+import com.drmusic.player.visualizer.AudioTap
 
 /**
  * Crossfade con un segundo reproductor: al acercarse el final, la cola del tema actual
@@ -24,17 +23,26 @@ class CrossfadeController(
     private val main: ExoPlayer,
     private val audioAttributes: AudioAttributes,
     private val scope: CoroutineScope,
+    private val tap: AudioTap,
     private val crossfadeMs: () -> Long,
 ) {
+    private var tapAcquired = false
     private var monitor: Job? = null
     private var fadeJob: Job? = null
     private var tail: ExoPlayer? = null
 
+    /** true desde que se empieza a preparar la mezcla hasta que termina. */
     val isFading: Boolean get() = fadeJob?.isActive == true
 
+    /** Marca el salto a la siguiente canción que hace la propia mezcla (no es un salto manual). */
+    private var ownSkip = false
+
+    /** El servicio pregunta esto al cambiar de canción: si el salto lo hizo la mezcla, no la cancela. */
+    fun consumeOwnSkip(): Boolean = ownSkip.also { ownSkip = false }
+
     /**
-     * Vigila el final de la canción SOLO mientras suena música con crossfade activo.
-     * En vez de revisar cada 0,1 s, duerme hasta cerca del momento del fundido (ahorra batería).
+     * Vigila el final de la canción SOLO mientras suena música con la mezcla activa.
+     * En vez de revisar cada 0,1 s, duerme hasta cerca del momento de mezclar (ahorra batería).
      * Llamar de nuevo al cambiar de canción, adelantar, pausar o cambiar el ajuste.
      */
     fun setActive(active: Boolean) {
@@ -45,60 +53,109 @@ class CrossfadeController(
             while (isActive) {
                 val cf = crossfadeMs()
                 if (cf <= 0 || !main.isPlaying) break
+                // Se arranca un poco antes para tener lista la cola de la canción que termina
                 if (!isFading && QueueOps.shouldStartCrossfade(
-                        main.currentPosition, main.duration, cf,
+                        main.currentPosition, main.duration, cf + QueueOps.MIX_LEAD_MS,
                         main.hasNextMediaItem(), main.repeatMode == Player.REPEAT_MODE_ONE,
                     )
                 ) beginFade(cf)
-                delay(QueueOps.crossfadeCheckDelay(main.currentPosition, main.duration, cf))
+                delay(QueueOps.crossfadeCheckDelay(main.currentPosition, main.duration, cf + QueueOps.MIX_LEAD_MS))
             }
         }
     }
 
+    /**
+     * 1) Prepara en un reproductor auxiliar (en silencio y en pausa) el final de la canción
+     *    actual, un poco más adelante de donde va el principal.
+     * 2) Cuando el principal llega a ese punto, el auxiliar sigue sonando y recién ahí el
+     *    principal pasa a la siguiente canción: las dos suenan a la vez, una baja y otra sube.
+     * 3) Si el auxiliar no se prepara a tiempo, no se toca nada: la canción termina normal.
+     */
     private fun beginFade(durationMs: Long) {
         val item = main.currentMediaItem ?: return
-        val position = main.currentPosition
+        val startAt = main.currentPosition + QueueOps.MIX_PREP_MS
         val aux = ExoPlayer.Builder(context)
             .setAudioAttributes(audioAttributes, false) // sin foco propio: lo tiene el principal
             .build()
             .apply {
                 setAudioSessionId(main.audioSessionId) // el ecualizador también aplica a la cola
-                setMediaItem(item, position)
-                volume = 1f
+                volume = 0f
+                setMediaItem(item, startAt)
+                playWhenReady = false
                 prepare()
-                play()
             }
         tail = aux
-        main.volume = 0f
-        main.seekToNextMediaItem()
+        // Se mide el volumen de la canción que sale para igualarlo con la que entra
+        if (!tapAcquired) { tap.acquire(); tapAcquired = true }
 
         fadeJob = scope.launch {
-            val start = System.currentTimeMillis()
             try {
+                // Esperar a que el auxiliar esté listo (con límite)
+                val deadline = System.currentTimeMillis() + QueueOps.MIX_PREP_TIMEOUT_MS
+                while (isActive && aux.playbackState != Player.STATE_READY) {
+                    if (aux.playerError != null || System.currentTimeMillis() > deadline || !main.isPlaying) return@launch
+                    delay(10)
+                }
+                // Si el principal ya pasó el punto preparado, no se puede enganchar sin repetir audio
+                if (main.currentMediaItem != item || main.currentPosition > startAt + 150) return@launch
+                // Esperar a que el principal llegue justo al punto donde arranca la cola
+                while (isActive && main.currentPosition < startAt) {
+                    if (main.currentMediaItem != item || !main.isPlaying) return@launch
+                    delay(5)
+                }
+                // Relevo: la cola sigue sonando y el principal pasa a la siguiente canción
+                val outDb = tap.fastRmsDb
+                aux.volume = 1f
+                aux.play()
+                main.volume = 0f
+                ownSkip = true
+                main.seekToNextMediaItem()
+
+                // La mezcla dura lo que le queda a la canción anterior (dentro de lo elegido)
+                val remaining = (aux.duration - aux.currentPosition).takeIf { aux.duration > 0 } ?: durationMs
+                val length = remaining.coerceIn(durationMs, durationMs + QueueOps.MIX_LEAD_MS)
+                val start = System.currentTimeMillis()
+                var outGain = 1f
+                var inGain = 1f
                 while (isActive) {
-                    val t = ((System.currentTimeMillis() - start).toFloat() / durationMs).coerceIn(0f, 1f)
-                    // Curva de potencia constante: sin "hueco" de volumen a mitad del fundido
-                    aux.volume = cos(t * Math.PI / 2).toFloat()
-                    main.volume = sin(t * Math.PI / 2).toFloat()
+                    val elapsed = System.currentTimeMillis() - start
+                    val t = (elapsed.toFloat() / length).coerceIn(0f, 1f)
+                    // El medidor ya escucha solo a la canción nueva: se iguala el nivel de a poco
+                    if (elapsed > LEVEL_AFTER_MS) {
+                        val (o, i) = QueueOps.mixLevelGains(outDb, tap.fastRmsDb)
+                        outGain += (o - outGain) * 0.15f
+                        inGain += (i - inGain) * 0.15f
+                    }
+                    val (vo, vi) = QueueOps.mixVolumes(t, outGain, inGain)
+                    aux.volume = vo
+                    main.volume = vi
                     if (t >= 1f) break
                     delay(40)
                 }
             } finally {
-                finishFade()
+                ownSkip = false
+                finishFade() // sin mezcla (no cargó a tiempo): la canción termina de forma normal
             }
         }
     }
 
-    /** Llamar si el usuario pausa o salta durante el fundido. */
+    /** Llamar si el usuario pausa o salta durante la mezcla. */
     fun cancelFade() {
         fadeJob?.cancel()
+        fadeJob = null
         finishFade()
     }
 
     private fun finishFade() {
+        if (tapAcquired) { tap.release(); tapAcquired = false }
         tail?.release()
         tail = null
         main.volume = 1f
+    }
+
+    private companion object {
+        /** Tiempo para que el medidor deje de escuchar la canción anterior. */
+        const val LEVEL_AFTER_MS = 450L
     }
 
     fun release() {

@@ -80,10 +80,19 @@ class AudioTap @Inject constructor() : TeeAudioProcessor.AudioBufferSink {
     /** Potencia media (RMS²) con memoria de unos 3 s, para nivelar el volumen entre canciones. */
     @Volatile private var meanSquare = 0.0
 
+    /** Igual que [meanSquare] pero con memoria corta (~0,4 s): sigue rápido a la canción nueva en una mezcla. */
+    @Volatile private var fastMeanSquare = 0.0
+
     private fun updateLoudness(bufferMeanSquare: Double, frames: Int) {
         val alpha = kotlin.math.exp(-frames / (sampleRate * LOUDNESS_WINDOW_SEC))
         meanSquare = meanSquare * alpha + bufferMeanSquare * (1 - alpha)
+        val fast = kotlin.math.exp(-frames / (sampleRate * FAST_WINDOW_SEC))
+        fastMeanSquare = fastMeanSquare * fast + bufferMeanSquare * (1 - fast)
     }
+
+    /** Nivel reciente (≈ 0,4 s) en dBFS RMS. */
+    val fastRmsDb: Float
+        get() = (10 * kotlin.math.log10(fastMeanSquare.coerceAtLeast(1e-6))).toFloat()
 
     /** Nivel actual en dBFS RMS (≈ -60 en silencio, -10 en música muy fuerte). */
     val rmsDb: Float
@@ -104,5 +113,6 @@ class AudioTap @Inject constructor() : TeeAudioProcessor.AudioBufferSink {
     companion object {
         const val WINDOW = 2048
         private const val LOUDNESS_WINDOW_SEC = 3.0
+        private const val FAST_WINDOW_SEC = 0.4
     }
 }

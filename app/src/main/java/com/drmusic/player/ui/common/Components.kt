@@ -1,5 +1,11 @@
 package com.drmusic.player.ui.common
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -52,12 +58,17 @@ fun formatDuration(ms: Long): String {
 }
 
 /** Carátula con marcador de posición degradado si la canción no tiene imagen. */
+/** Duración del fundido entre carátulas al cambiar de canción. */
+private const val ARTWORK_FADE_MS = 650
+
 @Composable
 fun ArtworkImage(
     song: Song?,
     modifier: Modifier = Modifier,
     size: Dp? = 48.dp,
     shape: Shape = MaterialTheme.shapes.small,
+    /** En el reproductor: al cambiar de canción la carátula nueva aparece con fundido y leve zoom. */
+    crossfade: Boolean = false,
 ) {
     val iconSize = size?.let { (it * 0.42f).coerceAtLeast(16.dp) } ?: 48.dp
     val placeholder: @Composable () -> Unit = {
@@ -78,15 +89,27 @@ fun ArtworkImage(
             )
         }
     }
-    Box(modifier.then(if (size != null) Modifier.size(size) else Modifier).clip(shape)) {
-        if (song == null) placeholder() else SubcomposeAsyncImage(
-            model = song.artwork(),
+    val image: @Composable (Song?) -> Unit = { s ->
+        if (s == null) placeholder() else SubcomposeAsyncImage(
+            model = s.artwork(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
             loading = { placeholder() },
             error = { placeholder() },
         )
+    }
+    Box(modifier.then(if (size != null) Modifier.size(size) else Modifier).clip(shape)) {
+        if (!crossfade) image(song)
+        else AnimatedContent(
+            targetState = song,
+            contentKey = { it?.id },
+            transitionSpec = {
+                (fadeIn(tween(ARTWORK_FADE_MS)) + scaleIn(tween(ARTWORK_FADE_MS), initialScale = 1.08f)) togetherWith
+                    fadeOut(tween(ARTWORK_FADE_MS))
+            },
+            label = "artwork",
+        ) { image(it) }
     }
 }
 

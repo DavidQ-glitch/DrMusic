@@ -7,18 +7,16 @@ import org.junit.Test
 class MixTimingTest {
 
     @Test
-    fun `la cola se prepara antes de que se acabe el tiempo de espera`() {
-        // Si la cola tarda el máximo permitido, el principal todavía no llegó al punto preparado
-        assertTrue(QueueOps.MIX_PREP_TIMEOUT_MS < QueueOps.MIX_PREP_MS)
-        // y el punto preparado queda dentro del margen de anticipación
-        assertTrue(QueueOps.MIX_PREP_MS < QueueOps.MIX_LEAD_MS)
+    fun `hay varios segundos para preparar la cola`() {
+        assertTrue(QueueOps.MIX_LEAD_MS >= 3_000)
+        assertTrue(QueueOps.MIX_AUX_LATENCY_MS < QueueOps.MIX_START_TIMEOUT_MS)
     }
 
     @Test
-    fun `con 5 segundos arranca a preparar 6 segundos antes del final`() {
+    fun `con 5 segundos arranca a preparar 9 segundos antes del final`() {
         val cf = 5_000L + QueueOps.MIX_LEAD_MS
-        assertFalse(QueueOps.shouldStartCrossfade(233_000, 240_000, cf, hasNext = true, repeatOne = false))
-        assertTrue(QueueOps.shouldStartCrossfade(234_100, 240_000, cf, hasNext = true, repeatOne = false))
+        assertFalse(QueueOps.shouldStartCrossfade(230_000, 240_000, cf, hasNext = true, repeatOne = false))
+        assertTrue(QueueOps.shouldStartCrossfade(231_100, 240_000, cf, hasNext = true, repeatOne = false))
     }
 
     @Test

@@ -49,7 +49,7 @@ fun rememberArtworkColors(song: Song?): ArtworkColors {
         }
     }
     // Transición suave entre los colores de una canción y la siguiente
-    val spec = tween<Color>(900)
+    val spec = tween<Color>(1400)
     return ArtworkColors(
         accent = animateColorAsState(colors.accent, spec, label = "accent").value,
         dark = animateColorAsState(colors.dark, spec, label = "dark").value,

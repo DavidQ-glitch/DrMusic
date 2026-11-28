@@ -49,13 +49,13 @@ object QueueOps {
     }
 
     /** Cuánto antes de la mezcla se empieza a preparar la cola de la canción que termina. */
-    const val MIX_LEAD_MS = 1_000L
+    const val MIX_LEAD_MS = 4_000L
 
-    /** Distancia (por delante del principal) desde donde arranca la cola preparada. */
-    const val MIX_PREP_MS = 700L
+    /** La cola se pone a sonar (en silencio) este tiempo antes del relevo: lo que tarda en arrancar el audio. */
+    const val MIX_AUX_LATENCY_MS = 150L
 
-    /** Si la cola no está lista en este tiempo, no se mezcla y la canción termina normal. */
-    const val MIX_PREP_TIMEOUT_MS = 650L
+    /** Si la cola no empieza a sonar en este tiempo, no se mezcla y la canción termina normal. */
+    const val MIX_START_TIMEOUT_MS = 900L
 
     /** Duración de la mezcla permitida en Ajustes ("Enganchar temas"). */
     val MIX_RANGE_SEC = 1..5

@@ -1,12 +1,25 @@
 package com.drmusic.player.ui.common
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import coil3.request.ImageRequest
+import coil3.compose.rememberAsyncImagePainter
+import coil3.compose.AsyncImagePainter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.Image
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +72,7 @@ fun formatDuration(ms: Long): String {
 
 /** Carátula con marcador de posición degradado si la canción no tiene imagen. */
 /** Duración del fundido entre carátulas al cambiar de canción. */
-private const val ARTWORK_FADE_MS = 650
+private const val ARTWORK_FADE_MS = 1100
 
 @Composable
 fun ArtworkImage(
@@ -101,15 +114,7 @@ fun ArtworkImage(
     }
     Box(modifier.then(if (size != null) Modifier.size(size) else Modifier).clip(shape)) {
         if (!crossfade) image(song)
-        else AnimatedContent(
-            targetState = song,
-            contentKey = { it?.id },
-            transitionSpec = {
-                (fadeIn(tween(ARTWORK_FADE_MS)) + scaleIn(tween(ARTWORK_FADE_MS), initialScale = 1.08f)) togetherWith
-                    fadeOut(tween(ARTWORK_FADE_MS))
-            },
-            label = "artwork",
-        ) { image(it) }
+        else CrossfadeArtwork(song, placeholder)
     }
 }
 
@@ -189,6 +194,61 @@ fun EmptyState(
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.size(20.dp))
             Button(onClick = onAction) { Text(actionLabel, fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+
+/** Una capa del fundido de carátulas (n distingue capas aunque se repita la canción). */
+private data class ArtLayer(val n: Int, val song: Song?)
+
+/**
+ * Fundido entre carátulas: la anterior queda visible hasta que la nueva TERMINA de cargar,
+ * y recién ahí la nueva aparece despacio (con un leve zoom) encima de la otra.
+ */
+@Composable
+private fun CrossfadeArtwork(song: Song?, placeholder: @Composable () -> Unit) {
+    var counter by remember { mutableIntStateOf(0) }
+    val layers = remember { mutableStateListOf(ArtLayer(0, song)) }
+    val firstLayer = remember { layers.first().n }
+    LaunchedEffect(song?.id) {
+        if (layers.last().song?.id != song?.id) {
+            counter++
+            layers.add(ArtLayer(counter, song))
+            while (layers.size > 3) layers.removeAt(0) // cambios muy seguidos
+        }
+    }
+    val context = LocalContext.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val px = with(LocalDensity.current) { maxOf(maxWidth, maxHeight).roundToPx() }.coerceIn(64, 1200)
+        layers.forEach { layer ->
+            key(layer.n) {
+                val alpha = remember { Animatable(if (layer.n == firstLayer) 1f else 0f) }
+                val s = layer.song
+                val request = remember(s?.id, px) {
+                    s?.let { ImageRequest.Builder(context).data(it.artwork()).size(px).build() }
+                }
+                val painter = rememberAsyncImagePainter(request)
+                val state by painter.state.collectAsState()
+                val ready = s == null || state is AsyncImagePainter.State.Success || state is AsyncImagePainter.State.Error
+                LaunchedEffect(ready) {
+                    if (!ready) return@LaunchedEffect
+                    alpha.animateTo(1f, tween(ARTWORK_FADE_MS, easing = FastOutSlowInEasing))
+                    // La nueva ya tapa todo: se quitan las de abajo
+                    val i = layers.indexOf(layer)
+                    if (i > 0) repeat(i) { layers.removeAt(0) }
+                }
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        this.alpha = alpha.value
+                        val z = 1.06f - 0.06f * alpha.value
+                        scaleX = z; scaleY = z
+                    },
+                ) {
+                    if (s == null || state !is AsyncImagePainter.State.Success) placeholder()
+                    else Image(painter, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
+            }
         }
     }
 }

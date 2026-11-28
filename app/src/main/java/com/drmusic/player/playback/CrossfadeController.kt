@@ -1,7 +1,9 @@
 package com.drmusic.player.playback
 
 import android.content.Context
+import android.util.Log
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -27,6 +29,9 @@ class CrossfadeController(
     private val crossfadeMs: () -> Long,
 ) {
     private var tapAcquired = false
+
+    /** Canción para la que ya se intentó la mezcla (evita reintentar en bucle si falla). */
+    private var attempted: MediaItem? = null
     private var monitor: Job? = null
     private var fadeJob: Job? = null
     private var tail: ExoPlayer? = null
@@ -48,6 +53,7 @@ class CrossfadeController(
     fun setActive(active: Boolean) {
         monitor?.cancel()
         monitor = null
+        attempted = null
         if (!active) return
         monitor = scope.launch {
             while (isActive) {
@@ -65,22 +71,28 @@ class CrossfadeController(
     }
 
     /**
-     * 1) Prepara en un reproductor auxiliar (en silencio y en pausa) el final de la canción
-     *    actual, un poco más adelante de donde va el principal.
-     * 2) Cuando el principal llega a ese punto, el auxiliar sigue sonando y recién ahí el
-     *    principal pasa a la siguiente canción: las dos suenan a la vez, una baja y otra sube.
-     * 3) Si el auxiliar no se prepara a tiempo, no se toca nada: la canción termina normal.
+     * 1) Con varios segundos de anticipación, prepara en un reproductor auxiliar (en silencio y
+     *    en pausa) el tramo final de la canción actual, desde el punto donde empieza la mezcla.
+     * 2) Un instante antes de ese punto lo pone a sonar en silencio y espera a que el audio
+     *    realmente avance (así no queda ningún hueco).
+     * 3) Relevo: la cola suena por el auxiliar y el principal pasa a la siguiente canción;
+     *    las dos suenan juntas, una baja y la otra sube.
+     * Si algo falla, no se toca nada: la canción termina de forma normal.
      */
     private fun beginFade(durationMs: Long) {
         val item = main.currentMediaItem ?: return
-        val startAt = main.currentPosition + QueueOps.MIX_PREP_MS
+        if (item === attempted) return
+        attempted = item
+        val mixStart = main.duration - durationMs
+        if (mixStart <= main.currentPosition) return
+        Log.i(TAG, "preparar: pos=${main.currentPosition} dur=${main.duration} mezcla=$durationMs desde=$mixStart")
         val aux = ExoPlayer.Builder(context)
             .setAudioAttributes(audioAttributes, false) // sin foco propio: lo tiene el principal
             .build()
             .apply {
                 setAudioSessionId(main.audioSessionId) // el ecualizador también aplica a la cola
                 volume = 0f
-                setMediaItem(item, startAt)
+                setMediaItem(item, mixStart)
                 playWhenReady = false
                 prepare()
             }
@@ -90,30 +102,39 @@ class CrossfadeController(
 
         fadeJob = scope.launch {
             try {
-                // Esperar a que el auxiliar esté listo (con límite)
-                val deadline = System.currentTimeMillis() + QueueOps.MIX_PREP_TIMEOUT_MS
+                fun mainLeft() = main.currentMediaItem != item
+                // Esperar a que la cola esté lista (hay varios segundos de margen)
                 while (isActive && aux.playbackState != Player.STATE_READY) {
-                    if (aux.playerError != null || System.currentTimeMillis() > deadline || !main.isPlaying) return@launch
+                    if (aux.playerError != null) { Log.w(TAG, "cola con error", aux.playerError); return@launch }
+                    if (mainLeft() || main.currentPosition > mixStart - QueueOps.MIX_AUX_LATENCY_MS) {
+                        Log.w(TAG, "la cola no estuvo lista a tiempo"); return@launch
+                    }
+                    delay(20)
+                }
+                // Esperar al punto de la mezcla (un poco antes, por la demora en empezar a sonar)
+                while (isActive && main.currentPosition < mixStart - QueueOps.MIX_AUX_LATENCY_MS) {
+                    if (mainLeft()) return@launch
                     delay(10)
                 }
-                // Si el principal ya pasó el punto preparado, no se puede enganchar sin repetir audio
-                if (main.currentMediaItem != item || main.currentPosition > startAt + 150) return@launch
-                // Esperar a que el principal llegue justo al punto donde arranca la cola
-                while (isActive && main.currentPosition < startAt) {
-                    if (main.currentMediaItem != item || !main.isPlaying) return@launch
+                aux.play() // suena en silencio hasta el relevo
+                val playDeadline = System.currentTimeMillis() + QueueOps.MIX_START_TIMEOUT_MS
+                while (isActive && !(aux.isPlaying && aux.currentPosition >= mixStart + 20)) {
+                    if (mainLeft() || System.currentTimeMillis() > playDeadline) {
+                        Log.w(TAG, "la cola no empezó a sonar"); return@launch
+                    }
                     delay(5)
                 }
                 // Relevo: la cola sigue sonando y el principal pasa a la siguiente canción
                 val outDb = tap.fastRmsDb
                 aux.volume = 1f
-                aux.play()
                 main.volume = 0f
                 ownSkip = true
                 main.seekToNextMediaItem()
+                Log.i(TAG, "mezclando: cola=${aux.currentPosition}")
 
                 // La mezcla dura lo que le queda a la canción anterior (dentro de lo elegido)
                 val remaining = (aux.duration - aux.currentPosition).takeIf { aux.duration > 0 } ?: durationMs
-                val length = remaining.coerceIn(durationMs, durationMs + QueueOps.MIX_LEAD_MS)
+                val length = remaining.coerceIn(durationMs, durationMs + 1_000)
                 val start = System.currentTimeMillis()
                 var outGain = 1f
                 var inGain = 1f
@@ -129,12 +150,13 @@ class CrossfadeController(
                     val (vo, vi) = QueueOps.mixVolumes(t, outGain, inGain)
                     aux.volume = vo
                     main.volume = vi
-                    if (t >= 1f) break
+                    if (t >= 1f || aux.playbackState == Player.STATE_ENDED) break
                     delay(40)
                 }
+                Log.i(TAG, "mezcla terminada")
             } finally {
                 ownSkip = false
-                finishFade() // sin mezcla (no cargó a tiempo): la canción termina de forma normal
+                finishFade()
             }
         }
     }
@@ -156,6 +178,7 @@ class CrossfadeController(
     private companion object {
         /** Tiempo para que el medidor deje de escuchar la canción anterior. */
         const val LEVEL_AFTER_MS = 450L
+        const val TAG = "DrMix"
     }
 
     fun release() {

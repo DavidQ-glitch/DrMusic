@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +60,8 @@ class VisualizerViewModel @Inject constructor(
 ) : ViewModel() {
     val style: StateFlow<VisualizerStyle> = settings.settings.map { it.visualizerStyle }
         .stateIn(viewModelScope, SharingStarted.Eagerly, VisualizerStyle.BARS)
+    val batterySaver: StateFlow<Boolean> = settings.settings.map { it.batterySaver }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val layout: StateFlow<com.drmusic.player.domain.VisualizerLayout> = settings.settings.map { it.visualizerLayout }
         .stateIn(viewModelScope, SharingStarted.Eagerly, com.drmusic.player.domain.VisualizerLayout.FLOATING)
 }
@@ -84,15 +87,33 @@ fun Visualizer(
     val savedStyle by vm.style.collectAsStateWithLifecycle()
     val style = styleOverride ?: savedStyle
     val palette = LocalVisualizerPalette.current
-    val playing by rememberUpdatedState(isPlaying)
     val frame = remember { mutableLongStateOf(0L) }
     val fx = remember { FxState() }
+    val saver by vm.batterySaver.collectAsStateWithLifecycle()
 
-    LaunchedEffect(vm) {
-        while (true) withFrameNanos { t ->
-            vm.engine.update(playing)
-            fx.step(vm.engine.bars, t)
-            frame.longValue = t
+    // Mientras se ve, pide al AudioTap que procese el audio; al salir de pantalla lo libera
+    DisposableEffect(vm) {
+        vm.engine.acquire()
+        onDispose { vm.engine.release() }
+    }
+
+    // Ahorro de batería:
+    // · sonando: dibuja cada cuadro (o uno de cada dos en modo ahorro = 30 fps)
+    // · en pausa: deja caer las barras y se DETIENE por completo (0 cuadros por segundo)
+    LaunchedEffect(vm, isPlaying, saver) {
+        var skip = false
+        while (true) {
+            var settled = false
+            withFrameNanos { t ->
+                skip = saver && !skip
+                if (!skip) {
+                    vm.engine.update(isPlaying)
+                    fx.step(vm.engine.bars, t)
+                    frame.longValue = t
+                    settled = !isPlaying && vm.engine.isSilent() && fx.particles.isEmpty()
+                }
+            }
+            if (settled) break
         }
     }
 

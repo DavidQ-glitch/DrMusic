@@ -38,6 +38,8 @@ data class AppSettings(
     val namePromptDone: Boolean = false,
     /** "" = sin imagen, "a:N" = avatar N, "photo" = foto propia. */
     val avatar: String = "",
+    /** Modo ahorro: visualizador a 30 fps y sin visualizador en la pantalla bloqueada. */
+    val batterySaver: Boolean = false,
     val visualizerColors: VisualizerColors = VisualizerColors.GALAXY,
     val visualizerLayout: VisualizerLayout = VisualizerLayout.FLOATING,
     val lockscreenVisualizerLayout: VisualizerLayout = VisualizerLayout.AROUND_ART,
@@ -80,6 +82,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val USER_NAME = stringPreferencesKey("user_name")
         val NAME_PROMPT_DONE = booleanPreferencesKey("name_prompt_done")
         val AVATAR = stringPreferencesKey("avatar")
+        val BATTERY_SAVER = booleanPreferencesKey("battery_saver")
         val VIS_COLORS = stringPreferencesKey("visualizer_colors")
         val VIS_LAYOUT = stringPreferencesKey("visualizer_layout")
         val LOCK_VIS_LAYOUT = stringPreferencesKey("lockscreen_visualizer_layout")
@@ -119,6 +122,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             userName = p[K.USER_NAME].orEmpty(),
             namePromptDone = p[K.NAME_PROMPT_DONE] ?: false,
             avatar = p[K.AVATAR].orEmpty(),
+            batterySaver = p[K.BATTERY_SAVER] ?: false,
             visualizerColors = VisualizerColors.fromName(p[K.VIS_COLORS], VisualizerColors.GALAXY),
             visualizerLayout = enumOrDefault(VisualizerLayout.entries.toTypedArray(), p[K.VIS_LAYOUT], VisualizerLayout.FLOATING),
             lockscreenVisualizerLayout = enumOrDefault(VisualizerLayout.entries.toTypedArray(), p[K.LOCK_VIS_LAYOUT], VisualizerLayout.AROUND_ART),
@@ -173,6 +177,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     /** Guarda el nombre (vacío = sin nombre) y marca que ya no hay que preguntarlo. */
     suspend fun setUserName(name: String) = store.edit { it[K.USER_NAME] = name.trim().take(30); it[K.NAME_PROMPT_DONE] = true }
     suspend fun setAvatar(a: String) = store.edit { it[K.AVATAR] = a }
+    suspend fun setBatterySaver(v: Boolean) = store.edit { it[K.BATTERY_SAVER] = v }
     suspend fun setVisualizerColors(c: VisualizerColors) = store.edit { it[K.VIS_COLORS] = c.name }
     suspend fun setVisualizerLayout(l: VisualizerLayout) = store.edit { it[K.VIS_LAYOUT] = l.name }
     suspend fun setLockscreenVisualizerLayout(l: VisualizerLayout) = store.edit { it[K.LOCK_VIS_LAYOUT] = l.name }

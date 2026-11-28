@@ -98,6 +98,7 @@ class LockscreenActivity : ComponentActivity() {
                 LockscreenPlayer(
                     style = s?.lockscreenVisualizerStyle ?: VisualizerStyle.NEON_PEAKS,
                     layout = s?.lockscreenVisualizerLayout ?: VisualizerLayout.AROUND_ART,
+                    saver = s?.batterySaver == true,
                     onClose = ::closeUntilUnlock,
                     onUnlock = ::unlock,
                 )
@@ -156,6 +157,7 @@ class LockscreenActivity : ComponentActivity() {
 private fun LockscreenPlayer(
     style: VisualizerStyle,
     layout: VisualizerLayout,
+    saver: Boolean = false,
     onClose: () -> Unit,
     onUnlock: () -> Unit,
 ) {
@@ -190,8 +192,12 @@ private fun LockscreenPlayer(
                 color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyLarge,
             )
             if (song != null) {
+                // Modo ahorro de batería: solo la carátula, sin visualizador animado
+                if (saver) androidx.compose.foundation.layout.BoxWithConstraints(
+                    Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center,
+                ) { ArtworkImage(song, size = minOf(maxWidth, maxHeight) * 0.8f, shape = MaterialTheme.shapes.large) }
                 // Carátula + visualizador con el diseño elegido para la pantalla bloqueada
-                VisualizerStage(
+                else VisualizerStage(
                     isPlaying = state.isPlaying,
                     modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp),
                     artwork = { m, shape -> ArtworkImage(song, m, size = null, shape = shape) },

@@ -38,6 +38,16 @@ object QueueOps {
         return items.toMutableList().apply { add(to, removeAt(from)) }
     }
 
+    /**
+     * Cuánto esperar hasta la próxima revisión del crossfade: lejos del final duerme mucho
+     * (hasta 5 s), cerca del momento del fundido revisa seguido (cada 0,1 s).
+     */
+    fun crossfadeCheckDelay(positionMs: Long, durationMs: Long, crossfadeMs: Long): Long {
+        if (durationMs <= 0) return 1000
+        val untilFade = durationMs - positionMs - crossfadeMs
+        return (untilFade / 2).coerceIn(100, 5000)
+    }
+
     /** ¿Hay que empezar el crossfade ya? */
     fun shouldStartCrossfade(positionMs: Long, durationMs: Long, crossfadeMs: Long, hasNext: Boolean, repeatOne: Boolean): Boolean {
         if (crossfadeMs <= 0 || !hasNext || repeatOne || durationMs <= 0) return false

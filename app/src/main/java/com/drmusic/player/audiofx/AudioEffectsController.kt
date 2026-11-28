@@ -12,6 +12,10 @@ import com.drmusic.player.data.prefs.SettingsRepository
 import com.drmusic.player.di.AppScope
 import com.drmusic.player.visualizer.AudioTap
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -150,17 +154,35 @@ class AudioEffectsController @Inject constructor(
     @Volatile var autoGainDb = 0f
         private set
 
+    private val playing = MutableStateFlow(false)
+
+    /** Lo llama el servicio al reproducir/pausar. */
+    fun setPlaying(isPlaying: Boolean) { playing.value = isPlaying }
+
+    /**
+     * El nivelador solo trabaja si está activado Y hay música sonando; si no, queda dormido
+     * (no despierta al teléfono). Mientras trabaja, pide al AudioTap que mida el volumen.
+     */
     private fun startLeveler() {
         scope.launch(Dispatchers.Main) {
-            while (true) {
-                delay(LEVELER_TICK_MS)
-                val s = current
-                if (!s.autoLevel || loud == null) { if (autoGainDb != 0f) { autoGainDb = 0f; applyLoudness(s) }; continue }
-                // Solo con audio sonando: si no llegó PCM hace rato, se mantiene la ganancia
-                if (System.nanoTime() - tap.lastWriteNanos > 600_000_000L) continue
-                val next = AutoLeveler.next(autoGainDb, tap.rmsDb)
-                if (next != autoGainDb) { autoGainDb = next; applyLoudness(s) }
-            }
+            combine(settings.eq.map { it.autoLevel }.distinctUntilChanged(), playing) { on, play -> on && play }
+                .distinctUntilChanged()
+                .collectLatest { active ->
+                    if (!current.autoLevel && autoGainDb != 0f) { autoGainDb = 0f; applyLoudness(current) }
+                    if (!active) return@collectLatest
+                    tap.acquire()
+                    try {
+                        while (true) {
+                            delay(LEVELER_TICK_MS)
+                            if (loud == null) continue
+                            if (System.nanoTime() - tap.lastWriteNanos > 600_000_000L) continue
+                            val next = AutoLeveler.next(autoGainDb, tap.rmsDb)
+                            if (next != autoGainDb) { autoGainDb = next; applyLoudness(current) }
+                        }
+                    } finally {
+                        tap.release()
+                    }
+                }
         }
     }
 

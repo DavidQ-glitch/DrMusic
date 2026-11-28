@@ -247,12 +247,10 @@ fun NowPlayingScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.toggleShuffle() }) {
-                        Icon(
-                            Icons.Rounded.Shuffle, stringResource(R.string.shuffle),
-                            tint = if (state.shuffle) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    ModeToggle(
+                        icon = Icons.Rounded.Shuffle, label = stringResource(R.string.shuffle),
+                        active = state.shuffle, accent = accent,
+                    ) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.toggleShuffle() }
                     IconButton(onClick = vm::previous, modifier = Modifier.size(56.dp)) {
                         Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous), Modifier.size(36.dp))
                     }
@@ -277,13 +275,11 @@ fun NowPlayingScreen(
                     IconButton(onClick = vm::next, modifier = Modifier.size(56.dp)) {
                         Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), Modifier.size(36.dp))
                     }
-                    IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.cycleRepeat() }) {
-                        Icon(
-                            if (state.repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                            stringResource(R.string.repeat),
-                            tint = if (state.repeat != RepeatMode.OFF) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    ModeToggle(
+                        icon = if (state.repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                        label = stringResource(R.string.repeat),
+                        active = state.repeat != RepeatMode.OFF, accent = accent,
+                    ) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); vm.cycleRepeat() }
                 }
 
                 // Acciones secundarias
@@ -314,6 +310,32 @@ fun NowPlayingScreen(
 }
 
 private const val SWIPE_PX = 120f
+
+/**
+ * Botón de modo (aleatorio / repetir) bien visible:
+ * activado = círculo relleno con el color fuerte + ícono en contraste + puntito debajo;
+ * apagado = ícono gris tenue, sin fondo.
+ */
+@Composable
+private fun ModeToggle(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean, accent: Color, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (active) accent else Color.Transparent, label = "modeBg")
+    val fg by animateColorAsState(
+        when {
+            !active -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+            accent.luminance() > 0.5f -> Color.Black
+            else -> Color.White
+        },
+        label = "modeFg",
+    )
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(bg).clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, label, tint = fg, modifier = Modifier.size(24.dp)) }
+        Spacer(Modifier.height(3.dp))
+        Box(Modifier.size(5.dp).clip(CircleShape).background(if (active) accent else Color.Transparent))
+    }
+}
 
 /** La canción que suena después de la actual (respeta "repetir todo" al llegar al final). */
 fun nextInQueue(state: com.drmusic.player.playback.PlayerUiState): Song? {

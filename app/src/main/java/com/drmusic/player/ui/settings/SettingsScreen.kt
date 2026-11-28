@@ -150,6 +150,17 @@ fun SettingsScreen(
                 ClickItem(R.string.backup_title, stringResource(R.string.backup_settings_desc)) { actions.openBackup() }
             }
 
+            Section(R.string.set_battery) {
+                SwitchItem(R.string.set_battery_saver, stringResource(R.string.set_battery_saver_desc), s.batterySaver, onChange = vm::setBatterySaver)
+                ClickItem(R.string.set_battery_system, stringResource(R.string.set_battery_system_desc)) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
+            }
+
             Section(R.string.set_lockscreen) {
                 SwitchItem(R.string.set_lockscreen_player, stringResource(R.string.set_lockscreen_desc), s.lockscreenPlayer) { on ->
                     vm.setLockscreen(on)

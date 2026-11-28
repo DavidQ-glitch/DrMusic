@@ -18,4 +18,5 @@ class PlaybackHooks @Inject constructor(
     fun onAudioSessionId(audioSessionId: Int) = effects.attach(audioSessionId)
     fun onTrackStarted(mediaId: String) = playlists.recordPlay(mediaId)
     fun onPlayerReleased() = effects.release()
+    fun onPlayingChanged(isPlaying: Boolean) = effects.setPlaying(isPlaying)
 }

@@ -133,18 +133,18 @@ class PlaybackService : MediaLibraryService() {
 
         scope.launch {
             settingsRepository.settings.collect { s ->
+                val crossfadeChanged = s.crossfadeSec != settings.crossfadeSec
                 settings = s
                 player.playbackParameters = PlaybackParameters(s.playbackSpeed, s.playbackPitch)
+                if (crossfadeChanged) crossfade.setActive(player.isPlaying && s.crossfadeSec > 0)
             }
         }
-        crossfade.start()
         ContextCompat.registerReceiver(
             this, screenOffReceiver,
             IntentFilter(Intent.ACTION_SCREEN_OFF),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         observeSleepTimer()
-        startResumeSaver()
         scope.launch { restoreQueue(autoPlay = false) }
     }
 
@@ -193,6 +193,8 @@ class PlaybackService : MediaLibraryService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // Solo cuenta como reproducción si de verdad va a sonar (no al restaurar la cola en pausa)
             if (player.playWhenReady) mediaItem?.let { hooks.onTrackStarted(it.mediaId) }
+            // Canción nueva: el crossfade recalcula cuándo despertar según su duración
+            if (player.isPlaying) crossfade.setActive(settings.crossfadeSec > 0)
 
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 // Temporizador "al terminar la canción"
@@ -220,6 +222,12 @@ class PlaybackService : MediaLibraryService() {
                 if (crossfade.isFading && !player.playWhenReady) crossfade.cancelFade()
                 scope.launch { saveResume() }
             }
+            onPlayingChanged(isPlaying)
+        }
+
+        /** Al adelantar/retroceder, el crossfade recalcula cuándo despertar. */
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (player.isPlaying) crossfade.setActive(settings.crossfadeSec > 0)
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -258,26 +266,36 @@ class PlaybackService : MediaLibraryService() {
 
     // ---------------------------------------------------------------- reanudar
 
-    private fun startResumeSaver() {
-        scope.launch {
-            while (isActive) {
-                delay(15_000)
-                if (player.isPlaying) saveResume()
+    private var playingJob: Job? = null
+    private var playingSince = 0L
+
+    /**
+     * Tareas periódicas (guardar "reanudar" y sumar tiempo escuchado) SOLO mientras suena:
+     * en pausa no queda nada despertando al teléfono.
+     */
+    private fun onPlayingChanged(isPlaying: Boolean) {
+        hooks.onPlayingChanged(isPlaying)
+        crossfade.setActive(isPlaying && settings.crossfadeSec > 0)
+        playingJob?.cancel()
+        if (isPlaying) {
+            playingSince = SystemClock.elapsedRealtime()
+            playingJob = scope.launch {
+                var sinceFlush = 0L
+                while (isActive) {
+                    delay(TICK_MS)
+                    val now = SystemClock.elapsedRealtime()
+                    listeningStats.add((now - playingSince).coerceIn(0, 2 * TICK_MS))
+                    playingSince = now
+                    saveResume()
+                    sinceFlush += TICK_MS
+                    if (sinceFlush >= 60_000) { listeningStats.flush(); sinceFlush = 0 }
+                }
             }
-        }
-        // Tiempo escuchado para "Tu resumen": suma solo mientras suena, guarda cada minuto
-        scope.launch {
-            var last = SystemClock.elapsedRealtime()
-            var sinceFlush = 0L
-            while (isActive) {
-                delay(5_000)
-                val now = SystemClock.elapsedRealtime()
-                val elapsed = (now - last).coerceIn(0, 10_000)
-                last = now
-                if (player.isPlaying) listeningStats.add(elapsed)
-                sinceFlush += elapsed
-                if (sinceFlush >= 60_000 || !player.isPlaying) { listeningStats.flush(); sinceFlush = 0 }
-            }
+        } else if (playingSince > 0) {
+            // Suma el último tramo escuchado y guarda todo al pausar
+            listeningStats.add((SystemClock.elapsedRealtime() - playingSince).coerceIn(0, 2 * TICK_MS))
+            playingSince = 0
+            scope.launch { listeningStats.flush() }
         }
     }
 
@@ -434,5 +452,6 @@ class PlaybackService : MediaLibraryService() {
         private const val ROOT_ID = "drmusic_root"
         private const val ACTION_OPEN_VISUALIZER = "com.drmusic.player.OPEN_VISUALIZER"
         private const val GAP_MS = 1500L
+        private const val TICK_MS = 15_000L
     }
 }

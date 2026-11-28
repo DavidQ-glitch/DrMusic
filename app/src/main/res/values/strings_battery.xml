@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_battery">Batería</string>
+    <string name="set_battery_saver">Modo ahorro de batería</string>
+    <string name="set_battery_saver_desc">Visualizador más liviano (30 cuadros por segundo) y solo la carátula en la pantalla bloqueada</string>
+    <string name="set_battery_system">Optimización de batería del sistema</string>
+    <string name="set_battery_system_desc">Si el teléfono corta la música en segundo plano, permite que Dr. Music no se optimice</string>
+</resources>

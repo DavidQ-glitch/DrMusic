@@ -41,4 +41,5 @@ class SettingsViewModel @Inject constructor(
     fun setCheckUpdates(v: Boolean) = viewModelScope.launch { repo.setCheckUpdatesOnStart(v) }
     fun rescan() = viewModelScope.launch { library.refresh() }
     fun setUserName(name: String) = viewModelScope.launch { repo.setUserName(name) }
+    fun setBatterySaver(v: Boolean) = viewModelScope.launch { repo.setBatterySaver(v) }
 }

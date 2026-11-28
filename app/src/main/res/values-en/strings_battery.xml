@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_battery">Battery</string>
+    <string name="set_battery_saver">Battery saver mode</string>
+    <string name="set_battery_saver_desc">Lighter visualizer (30 frames per second) and only the artwork on the lock screen</string>
+    <string name="set_battery_system">System battery optimization</string>
+    <string name="set_battery_system_desc">If the phone stops the music in the background, allow Dr. Music to skip optimization</string>
+</resources>

@@ -35,7 +35,14 @@ class AudioTap @Inject constructor() : TeeAudioProcessor.AudioBufferSink {
         }
     }
 
+    /** Cuántos lo están usando (visualizadores en pantalla, nivelador). Con 0 no procesa nada. */
+    private val users = java.util.concurrent.atomic.AtomicInteger(0)
+    fun acquire() { users.incrementAndGet() }
+    fun release() { users.updateAndGet { (it - 1).coerceAtLeast(0) } }
+
     override fun handleBuffer(buffer: ByteBuffer) {
+        // Ahorro de batería: si nadie mira el visualizador ni usa el nivelador, no hay nada que calcular
+        if (users.get() == 0) return
         val buf = buffer.duplicate().order(ByteOrder.nativeOrder())
         var squares = 0.0
         var frames = 0

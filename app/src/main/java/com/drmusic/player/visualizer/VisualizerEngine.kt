@@ -14,6 +14,12 @@ class VisualizerEngine @Inject constructor(private val tap: AudioTap) {
     private val mags = FloatArray(FFT_SIZE / 2)
 
     val bars = FloatArray(BARS)
+
+    fun acquire() = tap.acquire()
+    fun release() = tap.release()
+
+    /** true cuando las barras ya cayeron a cero (se puede dejar de dibujar). */
+    fun isSilent(): Boolean = bars.all { it < 0.5f }
     val wave = FloatArray(WAVE_POINTS)
 
     /** Actualiza [bars] y [wave]. [isPlaying] evita que el último buffer quede "congelado" al pausar. */

@@ -32,18 +32,25 @@ class CrossfadeController(
 
     val isFading: Boolean get() = fadeJob?.isActive == true
 
-    fun start() {
+    /**
+     * Vigila el final de la canción SOLO mientras suena música con crossfade activo.
+     * En vez de revisar cada 0,1 s, duerme hasta cerca del momento del fundido (ahorra batería).
+     * Llamar de nuevo al cambiar de canción, adelantar, pausar o cambiar el ajuste.
+     */
+    fun setActive(active: Boolean) {
         monitor?.cancel()
+        monitor = null
+        if (!active) return
         monitor = scope.launch {
             while (isActive) {
                 val cf = crossfadeMs()
-                if (!isFading && main.isPlaying &&
-                    QueueOps.shouldStartCrossfade(
+                if (cf <= 0 || !main.isPlaying) break
+                if (!isFading && QueueOps.shouldStartCrossfade(
                         main.currentPosition, main.duration, cf,
                         main.hasNextMediaItem(), main.repeatMode == Player.REPEAT_MODE_ONE,
                     )
                 ) beginFade(cf)
-                delay(100)
+                delay(QueueOps.crossfadeCheckDelay(main.currentPosition, main.duration, cf))
             }
         }
     }

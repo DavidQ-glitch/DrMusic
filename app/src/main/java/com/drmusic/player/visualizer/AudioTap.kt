@@ -39,13 +39,18 @@ class AudioTap @Inject constructor() : TeeAudioProcessor.AudioBufferSink {
         val buf = buffer.duplicate().order(ByteOrder.nativeOrder())
         var squares = 0.0
         var frames = 0
+        var peak = 0f
         synchronized(ring) {
             when (encoding) {
                 C.ENCODING_PCM_16BIT -> {
                     val frameBytes = 2 * channels
                     while (buf.remaining() >= frameBytes) {
                         var sum = 0f
-                        for (c in 0 until channels) sum += buf.short / 32768f
+                        for (c in 0 until channels) {
+                            val v = buf.short / 32768f
+                            sum += v
+                            peak = maxOf(peak, kotlin.math.abs(v))
+                        }
                         val m = sum / channels
                         ring[writePos] = m
                         writePos = (writePos + 1) % WINDOW
@@ -56,7 +61,11 @@ class AudioTap @Inject constructor() : TeeAudioProcessor.AudioBufferSink {
                     val frameBytes = 4 * channels
                     while (buf.remaining() >= frameBytes) {
                         var sum = 0f
-                        for (c in 0 until channels) sum += buf.float
+                        for (c in 0 until channels) {
+                            val v = buf.float
+                            sum += v
+                            peak = maxOf(peak, kotlin.math.abs(v))
+                        }
                         val m = sum / channels
                         ring[writePos] = m
                         writePos = (writePos + 1) % WINDOW
@@ -66,17 +75,26 @@ class AudioTap @Inject constructor() : TeeAudioProcessor.AudioBufferSink {
                 else -> return // codificación no soportada para el visualizador
             }
         }
-        if (frames > 0) updateLoudness(squares / frames, frames)
+        if (frames > 0) updateLoudness(squares / frames, peak, frames)
         lastWriteNanos = System.nanoTime()
     }
 
     /** Potencia media (RMS²) con memoria de unos 3 s, para nivelar el volumen entre canciones. */
     @Volatile private var meanSquare = 0.0
 
-    private fun updateLoudness(bufferMeanSquare: Double, frames: Int) {
+    /** Pico (por canal, no la mezcla mono) con retención larga: recuerda los golpes fuertes. */
+    @Volatile private var peakHold = 0f
+
+    private fun updateLoudness(bufferMeanSquare: Double, bufferPeak: Float, frames: Int) {
         val alpha = kotlin.math.exp(-frames / (sampleRate * LOUDNESS_WINDOW_SEC))
         meanSquare = meanSquare * alpha + bufferMeanSquare * (1 - alpha)
+        val decay = kotlin.math.exp(-frames / (sampleRate * PEAK_HOLD_SEC)).toFloat()
+        peakHold = maxOf(bufferPeak, peakHold * decay)
     }
+
+    /** Pico reciente en dBFS (0 = máximo digital). Sirve para no subir de más y saturar. */
+    val peakDb: Float
+        get() = (20 * kotlin.math.log10(peakHold.coerceAtLeast(1e-4f).toDouble())).toFloat()
 
     /** Nivel actual en dBFS RMS (≈ -60 en silencio, -10 en música muy fuerte). */
     val rmsDb: Float
@@ -97,5 +115,6 @@ class AudioTap @Inject constructor() : TeeAudioProcessor.AudioBufferSink {
     companion object {
         const val WINDOW = 2048
         private const val LOUDNESS_WINDOW_SEC = 3.0
+        private const val PEAK_HOLD_SEC = 60.0
     }
 }

@@ -155,6 +155,16 @@ fun EqualizerScreen(vm: EqualizerViewModel = hiltViewModel()) {
                 }
                 Switch(eq.autoLevel, vm::setAutoLevel)
             }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.protect_clipping), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.protect_clipping_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(eq.protectClipping, vm::setProtectClipping)
+            }
         }
     }
 

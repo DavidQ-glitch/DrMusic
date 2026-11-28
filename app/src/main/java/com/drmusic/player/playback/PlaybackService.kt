@@ -65,6 +65,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var sleepTimer: SleepTimer
     @Inject lateinit var audioTap: AudioTap
+    @Inject lateinit var preampGain: com.drmusic.player.audiofx.PreampGain
     @Inject lateinit var hooks: PlaybackHooks
     @Inject lateinit var listeningStats: com.drmusic.player.data.stats.ListeningStatsRepository
 
@@ -80,27 +81,38 @@ class PlaybackService : MediaLibraryService() {
         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
         .build()
 
+    /**
+     * Cadena de audio: medición (visualizador y nivelador, sobre la señal original) y luego
+     * el pre-amplificador que deja margen al ecualizador. Cada reproductor necesita la suya.
+     */
+    private fun renderersFactory(withTap: Boolean) = object : DefaultRenderersFactory(this) {
+        override fun buildAudioSink(
+            context: android.content.Context,
+            enableFloatOutput: Boolean,
+            enableAudioTrackPlaybackParams: Boolean,
+        ): AudioSink {
+            val preamp = com.drmusic.player.audiofx.PreampAudioProcessor(preampGain)
+            val processors: Array<androidx.media3.common.audio.AudioProcessor> =
+                if (withTap) arrayOf(TeeAudioProcessor(audioTap), preamp) else arrayOf(preamp)
+            return DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setAudioProcessors(processors)
+                .build()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
 
-        val renderers = object : DefaultRenderersFactory(this) {
-            override fun buildAudioSink(
-                context: android.content.Context,
-                enableFloatOutput: Boolean,
-                enableAudioTrackPlaybackParams: Boolean,
-            ): AudioSink = DefaultAudioSink.Builder(context)
-                .setEnableFloatOutput(enableFloatOutput)
-                .setAudioProcessors(arrayOf(TeeAudioProcessor(audioTap)))
-                .build()
-        }
-
-        player = ExoPlayer.Builder(this, renderers)
+        player = ExoPlayer.Builder(this, renderersFactory(withTap = true))
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true) // pausa al desconectar auriculares
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
 
-        crossfade = CrossfadeController(this, player, audioAttributes, scope) { settings.crossfadeSec * 1000L }
+        crossfade = CrossfadeController(this, player, audioAttributes, scope, { renderersFactory(withTap = false) }) {
+            settings.crossfadeSec * 1000L
+        }
 
         session = MediaLibrarySession.Builder(this, player, LibraryCallback())
             .setSessionActivity(

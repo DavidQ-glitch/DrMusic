@@ -112,6 +112,8 @@
     <string name="volume_boost_unavailable">This phone does not allow raising the volume above the system maximum.</string>
     <string name="auto_level">Auto-level volume</string>
     <string name="auto_level_desc">Raises quiet songs automatically, without touching loud ones</string>
+    <string name="protect_clipping">Prioritize sound quality</string>
+    <string name="protect_clipping_desc">Prevents distortion: never boosts a song beyond what its peaks allow and leaves headroom for the equalizer. If it sounds quiet, turn up the phone or car stereo volume.</string>
     <string name="volume_boost_hint">Adds volume above the phone\'s maximum. Works even with the equalizer off.</string>
     <string name="name">Name</string>
     <string name="save">Save</string>

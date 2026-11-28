@@ -60,6 +60,8 @@ data class EqSettings(
     val loudnessGainMb: Int = 0, // 0..1500
     /** Nivelador automático de volumen (sube las canciones que suenan bajo). */
     val autoLevel: Boolean = false,
+    /** Priorizar calidad: no subir más allá del margen de picos y dar margen al ecualizador. */
+    val protectClipping: Boolean = true,
 )
 
 /** Cola guardada para "reanudar donde quedó". */
@@ -98,6 +100,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val EQ_VIRT = intPreferencesKey("eq_virtualizer")
         val EQ_LOUD = intPreferencesKey("eq_loudness")
         val EQ_AUTO_LEVEL = booleanPreferencesKey("eq_auto_level")
+        val EQ_PROTECT = booleanPreferencesKey("eq_protect_clipping")
         val EQ_USER_PRESETS = stringPreferencesKey("eq_user_presets")
 
         val RESUME_IDS = stringPreferencesKey("resume_ids")
@@ -141,6 +144,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             virtualizer = p[K.EQ_VIRT] ?: 0,
             loudnessGainMb = p[K.EQ_LOUD] ?: 0,
             autoLevel = p[K.EQ_AUTO_LEVEL] ?: false,
+            protectClipping = p[K.EQ_PROTECT] ?: true,
         )
     }.distinctUntilChanged()
 
@@ -194,6 +198,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             it[K.EQ_VIRT] = next.virtualizer
             it[K.EQ_LOUD] = next.loudnessGainMb
             it[K.EQ_AUTO_LEVEL] = next.autoLevel
+            it[K.EQ_PROTECT] = next.protectClipping
         }
     }
 

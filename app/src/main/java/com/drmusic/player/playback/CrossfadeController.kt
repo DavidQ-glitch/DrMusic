@@ -5,6 +5,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.RenderersFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -24,6 +25,8 @@ class CrossfadeController(
     private val main: ExoPlayer,
     private val audioAttributes: AudioAttributes,
     private val scope: CoroutineScope,
+    /** Misma cadena de audio que el principal (pre-amplificador incluido) para que la cola no sature. */
+    private val renderersFactory: () -> RenderersFactory,
     private val crossfadeMs: () -> Long,
 ) {
     private var monitor: Job? = null
@@ -51,7 +54,7 @@ class CrossfadeController(
     private fun beginFade(durationMs: Long) {
         val item = main.currentMediaItem ?: return
         val position = main.currentPosition
-        val aux = ExoPlayer.Builder(context)
+        val aux = ExoPlayer.Builder(context, renderersFactory())
             .setAudioAttributes(audioAttributes, false) // sin foco propio: lo tiene el principal
             .build()
             .apply {

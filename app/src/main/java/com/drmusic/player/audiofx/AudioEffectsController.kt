@@ -46,6 +46,7 @@ class AudioEffectsController @Inject constructor(
     private val settings: SettingsRepository,
     @AppScope private val scope: CoroutineScope,
     private val tap: AudioTap,
+    private val preamp: PreampGain,
 ) {
     private var sessionId = 0
     private var eq: Equalizer? = null
@@ -132,17 +133,32 @@ class AudioEffectsController @Inject constructor(
         runCatching {
             virt?.let { v -> v.enabled = s.enabled && s.virtualizer > 0; if (v.strengthSupported) v.setStrength(s.virtualizer.toShort()) }
         }
+        // Margen para los refuerzos del ecualizador: se atenúa antes, en ExoPlayer
+        preamp.setDb(if (s.protectClipping) AutoLeveler.eqPreampDb(s.enabled, s.bandLevels, s.bassBoost) else 0f)
         applyLoudness(s)
     }
 
+    private var appliedMb = -1
+
     /**
      * Volumen extra + nivelador automático. Funcionan aunque el ecualizador esté apagado,
-     * porque subir canciones bajas no depende de ecualizar. LoudnessEnhancer limita los picos.
+     * porque subir canciones bajas no depende de ecualizar. Con "Priorizar calidad" la
+     * ganancia nunca pasa del margen de picos de la canción, así el limitador de
+     * LoudnessEnhancer no tiene que aplastar la señal (eso era lo que distorsionaba).
      */
     private fun applyLoudness(s: EqSettings) {
-        val totalMb = (s.loudnessGainMb + if (s.autoLevel) (autoGainDb * 100).toInt() else 0).coerceIn(0, MAX_TOTAL_MB)
+        val totalDb = AutoLeveler.totalGainDb(
+            manualGainDb = s.loudnessGainMb / 100f,
+            autoGainDb = if (s.autoLevel) autoGainDb else 0f,
+            peakDb = tap.peakDb,
+            protect = s.protectClipping,
+            maxDb = MAX_TOTAL_MB / 100f,
+        )
+        // Pasos de 0.5 dB para no reconfigurar el efecto en cada tick por cambios mínimos
+        val totalMb = ((totalDb * 2).toInt() * 50)
+        if (totalMb == appliedMb) return
         runCatching {
-            loud?.let { l -> l.enabled = totalMb > 0; l.setTargetGain(totalMb) }
+            loud?.let { l -> l.setTargetGain(totalMb); l.enabled = totalMb > 0; appliedMb = totalMb }
         }
     }
 
@@ -155,11 +171,19 @@ class AudioEffectsController @Inject constructor(
             while (true) {
                 delay(LEVELER_TICK_MS)
                 val s = current
-                if (!s.autoLevel || loud == null) { if (autoGainDb != 0f) { autoGainDb = 0f; applyLoudness(s) }; continue }
+                if (loud == null) continue
+                if (!s.autoLevel) {
+                    autoGainDb = 0f
+                    // El volumen extra también sigue el margen de picos de cada canción
+                    if (s.protectClipping && s.loudnessGainMb > 0) applyLoudness(s)
+                    continue
+                }
                 // Solo con audio sonando: si no llegó PCM hace rato, se mantiene la ganancia
                 if (System.nanoTime() - tap.lastWriteNanos > 600_000_000L) continue
-                val next = AutoLeveler.next(autoGainDb, tap.rmsDb)
-                if (next != autoGainDb) { autoGainDb = next; applyLoudness(s) }
+                val manualDb = if (s.protectClipping) s.loudnessGainMb / 100f else 0f
+                val peakDb = if (s.protectClipping) tap.peakDb else -60f
+                autoGainDb = AutoLeveler.next(autoGainDb, tap.rmsDb, peakDb, manualDb)
+                applyLoudness(s)
             }
         }
     }
@@ -168,6 +192,7 @@ class AudioEffectsController @Inject constructor(
         listOf(eq, bass, virt, loud).forEach { runCatching { it?.release() } }
         eq = null; bass = null; virt = null; loud = null
         sessionId = 0
+        appliedMb = -1
     }
 
     private companion object {

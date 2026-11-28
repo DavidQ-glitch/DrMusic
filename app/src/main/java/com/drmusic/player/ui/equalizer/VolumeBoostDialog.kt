@@ -54,6 +54,17 @@ fun VolumeBoostDialog(onDismiss: () -> Unit, vm: EqualizerViewModel = hiltViewMo
                     )
                 }
                 Slider(eq.loudnessGainMb.toFloat(), { vm.setLoudness((it / 50).roundToInt() * 50) }, valueRange = 0f..1500f)
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.protect_clipping), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.protect_clipping_desc), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(eq.protectClipping, vm::setProtectClipping)
+                }
                 Text(
                     stringResource(R.string.volume_boost_hint), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

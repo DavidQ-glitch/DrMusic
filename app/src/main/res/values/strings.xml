@@ -120,6 +120,8 @@
     <string name="volume_boost_unavailable">Este teléfono no permite subir el volumen por encima del máximo del sistema.</string>
     <string name="auto_level">Nivelar volumen automáticamente</string>
     <string name="auto_level_desc">Sube solas las canciones que suenan bajo, sin tocar las que ya suenan fuerte</string>
+    <string name="protect_clipping">Priorizar calidad de sonido</string>
+    <string name="protect_clipping_desc">Evita la distorsión: nunca sube una canción más allá de lo que admiten sus picos y deja margen al ecualizador. Si suena bajo, sube el volumen del teléfono o del estéreo.</string>
     <string name="volume_boost_hint">Suma volumen por encima del máximo del teléfono. Funciona aunque el ecualizador esté apagado.</string>
     <string name="name">Nombre</string>
     <string name="save">Guardar</string>

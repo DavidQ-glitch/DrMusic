@@ -18,7 +18,11 @@ enum class VisualizerColors(@StringRes val label: Int, val stops: List<Color>) {
     NEBULA(R.string.vc_nebula, listOf(Color(0xFF3A1C9C), Color(0xFF6A2CF5), Color(0xFFB44BFF), Color(0xFFFF4FD8))),
     ELECTRIC(R.string.vc_electric, listOf(Color(0xFF00C6FF), Color(0xFF3D7BFF), Color(0xFF5B6CFF), Color(0xFFB14BFF))),
     SYNTHWAVE(R.string.vc_synthwave, listOf(Color(0xFF2E5BFF), Color(0xFF7A3CFF), Color(0xFFC23CFF), Color(0xFFFF2E97))),
-    BOREAL(R.string.vc_boreal, listOf(Color(0xFF39FF9F), Color(0xFF00D4FF), Color(0xFF5B7CFF), Color(0xFF9B5CFF)));
+    BOREAL(R.string.vc_boreal, listOf(Color(0xFF39FF9F), Color(0xFF00D4FF), Color(0xFF5B7CFF), Color(0xFF9B5CFF))),
+    FIRE(R.string.vc_fire, listOf(Color(0xFFFF1E1E), Color(0xFFFF6A00), Color(0xFFFFB300), Color(0xFFFFF35C))),
+    LAVA(R.string.vc_lava, listOf(Color(0xFF5A0000), Color(0xFFB30000), Color(0xFFFF4500), Color(0xFFFFA200))),
+    ICE(R.string.vc_ice, listOf(Color(0xFF2A6CFF), Color(0xFF5FB8FF), Color(0xFFA8E6FF), Color(0xFFFFFFFF))),
+    RAINBOW(R.string.vc_rainbow, listOf(Color(0xFFFF3B3B), Color(0xFFFFB800), Color(0xFF3BFF6F), Color(0xFF2FB5FF), Color(0xFFB84BFF)));
 
     companion object {
         fun fromName(name: String?, default: VisualizerColors = THEME): VisualizerColors =

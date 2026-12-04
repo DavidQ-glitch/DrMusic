@@ -60,18 +60,27 @@ object QueueOps {
     /** Duración de la mezcla permitida en Ajustes ("Enganchar temas"). */
     val MIX_RANGE_SEC = 1..5
 
-    /** Curva en "S": el volumen arranca y termina de cambiar despacio (sin saltos). */
-    fun mixEase(t: Float): Float {
+
+    /**
+     * Volumen de la canción que sale y de la que entra en el instante [t] (0..1) de la mezcla.
+     * Curva de potencia constante (coseno/seno con el mismo ángulo): las dos juntas suenan
+     * siempre al mismo volumen total, sin bajón a mitad de la mezcla.
+     * La nivelación (si una canción es más fuerte) se aplica de a poco y solo hacia abajo,
+     * así ningún volumen va para atrás.
+     */
+    fun mixVolumes(t: Float, outGain: Float, inGain: Float): Pair<Float, Float> {
+        // Ángulo lineal: el cruce se reparte parejo en toda la mezcla (sin tramo apurado en el medio)
         val x = t.coerceIn(0f, 1f)
-        return x * x * (3 - 2 * x)
+        val a = x * Math.PI / 2
+        val out = kotlin.math.cos(a).toFloat() * (1f + (outGain - 1f) * x)
+        val inn = kotlin.math.sin(a).toFloat() * (inGain + (1f - inGain) * x)
+        return out.coerceIn(0f, 1f) to inn.coerceIn(0f, 1f)
     }
 
-    /** Volumen de la canción que sale y de la que entra en el instante [t] (0..1) de la mezcla. */
-    fun mixVolumes(t: Float, outGain: Float, inGain: Float): Pair<Float, Float> {
-        val e = mixEase(t)
-        val out = kotlin.math.cos(e * Math.PI / 2).toFloat() * (1f + (outGain - 1f) * e)
-        val inn = kotlin.math.sin(e * Math.PI / 2).toFloat() * (inGain + (1f - inGain) * e)
-        return out.coerceIn(0f, 1f) to inn.coerceIn(0f, 1f)
+    /** Volumen total percibido (potencia) de la mezcla en el instante [t], sin nivelación. */
+    fun mixPower(t: Float): Float {
+        val (o, i) = mixVolumes(t, 1f, 1f)
+        return o * o + i * i
     }
 
     /**
@@ -81,12 +90,14 @@ object QueueOps {
     fun mixLevelGains(outDb: Float, inDb: Float): Pair<Float, Float> {
         if (outDb < SILENCE_DB || inDb < SILENCE_DB) return 1f to 1f // silencio: nada que igualar
         val diff = inDb - outDb
-        val g = Math.pow(10.0, -kotlin.math.abs(diff) / 20.0).toFloat().coerceAtLeast(MIN_MIX_GAIN)
-        return if (diff > 0) 1f to g else g to 1f
+        // Solo se suaviza la que entra si es más fuerte; la que sale nunca se apura (sonaba cortada)
+        if (diff <= 0) return 1f to 1f
+        val g = Math.pow(10.0, -diff / 20.0).toFloat().coerceAtLeast(MIN_MIX_GAIN)
+        return 1f to g
     }
 
     private const val SILENCE_DB = -50f
-    private const val MIN_MIX_GAIN = 0.35f
+    private const val MIN_MIX_GAIN = 0.55f
 
     /** ¿Hay que empezar el crossfade ya? */
     fun shouldStartCrossfade(positionMs: Long, durationMs: Long, crossfadeMs: Long, hasNext: Boolean, repeatOne: Boolean): Boolean {

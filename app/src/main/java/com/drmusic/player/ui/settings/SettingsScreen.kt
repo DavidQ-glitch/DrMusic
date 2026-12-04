@@ -426,6 +426,15 @@ private val visualizerLabels = mapOf(
     VisualizerStyle.AURORA to R.string.vis_aurora,
     VisualizerStyle.PARTICLES to R.string.vis_particles,
     VisualizerStyle.CENTER_MIRROR to R.string.vis_center_mirror,
+    VisualizerStyle.SPIRAL to R.string.vis_spiral,
+    VisualizerStyle.RINGS to R.string.vis_rings,
+    VisualizerStyle.MOUNTAIN to R.string.vis_mountain,
+    VisualizerStyle.DOT_MATRIX to R.string.vis_dot_matrix,
+    VisualizerStyle.STARBURST to R.string.vis_starburst,
+    VisualizerStyle.DOUBLE_WAVE to R.string.vis_double_wave,
+    VisualizerStyle.BLOCKS_3D to R.string.vis_blocks_3d,
+    VisualizerStyle.PETALS to R.string.vis_petals,
+    VisualizerStyle.BATTERY to R.string.vis_battery,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -439,7 +448,7 @@ private fun VisualizerPicker(current: VisualizerStyle, isPlaying: Boolean, onPic
             FilterChip(st == current, { onPick(st) }, { Text(stringResource(visualizerLabels.getValue(st))) })
         }
     }
-    val height = if (current == VisualizerStyle.RADIAL || current == VisualizerStyle.CIRCLE) 200.dp else 120.dp
+    val height = if (current.isCircular) 200.dp else 120.dp
     Visualizer(isPlaying, Modifier.padding(16.dp).fillMaxWidth().height(height), styleOverride = current)
     if (!isPlaying) Text(
         stringResource(R.string.vis_preview_hint), style = MaterialTheme.typography.bodySmall,

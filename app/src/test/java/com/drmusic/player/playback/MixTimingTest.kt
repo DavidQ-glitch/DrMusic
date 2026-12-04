@@ -43,20 +43,35 @@ class MixCurveTest {
             assertTrue(o <= lastOut && i >= lastIn)
             lastOut = o; lastIn = i
         }
-        // Curva en S: casi no cambia en el primer instante (sin salto)
-        assertTrue(QueueOps.mixVolumes(0.05f, 1f, 1f).first > 0.98f)
+        // La que sale casi no cambia en el primer instante (sin salto)
+        assertTrue(QueueOps.mixVolumes(0.05f, 1f, 1f).first > 0.99f)
+    }
+
+    @Test
+    fun `el volumen total no baja a mitad de la mezcla`() {
+        for (k in 0..20) {
+            val p = QueueOps.mixPower(k / 20f)
+            assertTrue("t=${k / 20f} potencia=$p", p in 0.99f..1.01f)
+        }
     }
 
     @Test
     fun `rock fuerte seguido de clasica suave baja el rock`() {
+        // La que sale no se apura: se deja apagar sola con la curva
         val (outGain, inGain) = QueueOps.mixLevelGains(outDb = -12f, inDb = -24f)
-        assertTrue(outGain < 0.5f && inGain == 1f)
+        assertTrue(outGain == 1f && inGain == 1f)
     }
 
     @Test
     fun `clasica suave seguida de rock fuerte arranca el rock mas bajo`() {
         val (outGain, inGain) = QueueOps.mixLevelGains(outDb = -24f, inDb = -12f)
-        assertTrue(outGain == 1f && inGain < 0.5f)
+        assertTrue(outGain == 1f && inGain < 0.6f)
+    }
+
+    @Test
+    fun `nunca baja una cancion de golpe a casi nada`() {
+        val (_, i) = QueueOps.mixLevelGains(outDb = -40f, inDb = -6f)
+        assertTrue(i >= 0.55f)
     }
 
     @Test

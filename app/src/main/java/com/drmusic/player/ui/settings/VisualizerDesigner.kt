@@ -53,6 +53,15 @@ private val styleLabels = mapOf(
     VisualizerStyle.AURORA to R.string.vis_aurora,
     VisualizerStyle.PARTICLES to R.string.vis_particles,
     VisualizerStyle.CENTER_MIRROR to R.string.vis_center_mirror,
+    VisualizerStyle.SPIRAL to R.string.vis_spiral,
+    VisualizerStyle.RINGS to R.string.vis_rings,
+    VisualizerStyle.MOUNTAIN to R.string.vis_mountain,
+    VisualizerStyle.DOT_MATRIX to R.string.vis_dot_matrix,
+    VisualizerStyle.STARBURST to R.string.vis_starburst,
+    VisualizerStyle.DOUBLE_WAVE to R.string.vis_double_wave,
+    VisualizerStyle.BLOCKS_3D to R.string.vis_blocks_3d,
+    VisualizerStyle.PETALS to R.string.vis_petals,
+    VisualizerStyle.BATTERY to R.string.vis_battery,
 )
 
 /**

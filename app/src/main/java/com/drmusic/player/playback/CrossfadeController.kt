@@ -3,11 +3,14 @@ package com.drmusic.player.playback
 import android.content.Context
 import android.util.Log
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -28,7 +31,10 @@ class CrossfadeController(
     private val tap: AudioTap,
     private val crossfadeMs: () -> Long,
 ) {
-    private var tapAcquired = false
+    /** Inicio y final reales (sin silencios) de las canciones, analizados por adelantado. */
+    private val starts = HashMap<String, TrackStart>()
+    private val ends = HashMap<String, TrackEnd>()
+    private val scanning = HashSet<String>()
 
     /** Canción para la que ya se intentó la mezcla (evita reintentar en bucle si falla). */
     private var attempted: MediaItem? = null
@@ -59,13 +65,50 @@ class CrossfadeController(
             while (isActive) {
                 val cf = crossfadeMs()
                 if (cf <= 0 || !main.isPlaying) break
+                analyzeAround(cf)
+                val end = realEnd()
                 // Se arranca un poco antes para tener lista la cola de la canción que termina
                 if (!isFading && QueueOps.shouldStartCrossfade(
-                        main.currentPosition, main.duration, cf + QueueOps.MIX_LEAD_MS,
+                        main.currentPosition, end, cf + QueueOps.MIX_LEAD_MS,
                         main.hasNextMediaItem(), main.repeatMode == Player.REPEAT_MODE_ONE,
                     )
-                ) beginFade(cf)
-                delay(QueueOps.crossfadeCheckDelay(main.currentPosition, main.duration, cf + QueueOps.MIX_LEAD_MS))
+                ) beginFade(cf, end)
+                delay(QueueOps.crossfadeCheckDelay(main.currentPosition, end, cf + QueueOps.MIX_LEAD_MS))
+            }
+        }
+    }
+
+    /** Dónde termina de verdad la música de la canción actual (si ya se analizó). */
+    private fun realEnd(): Long {
+        val dur = main.duration
+        val id = main.currentMediaItem?.mediaId ?: return dur
+        return ends[id]?.contentEndMs?.takeIf { it in 1..dur } ?: dur
+    }
+
+    private fun nextItem(): MediaItem? =
+        main.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { main.getMediaItemAt(it) }
+
+    /** Analiza en segundo plano el final de la canción actual y el comienzo de la siguiente. */
+    private fun analyzeAround(cf: Long) {
+        if (ends.size > 200) { ends.clear(); starts.clear() }
+        val cur = main.currentMediaItem
+        val dur = main.duration
+        val curUri = cur?.localConfiguration?.uri
+        if (cur != null && curUri != null && dur > 0 && cur.mediaId !in ends && scanning.add("e" + cur.mediaId)) {
+            scope.launch {
+                val from = (dur - SCAN_END_MS).coerceAtLeast(0)
+                val db = withContext(Dispatchers.IO) { TrackEdgeScanner.levels(context, curUri, from, dur - from) }
+                ends[cur.mediaId] = db?.let { EdgeMath.end(it, from, cf, dur) } ?: TrackEnd(dur, -99f)
+                Log.i(TAG, "final real: ${ends[cur.mediaId]} (archivo=$dur)")
+            }
+        }
+        val next = nextItem()
+        val nextUri = next?.localConfiguration?.uri
+        if (next != null && nextUri != null && next.mediaId !in starts && scanning.add("s" + next.mediaId)) {
+            scope.launch {
+                val db = withContext(Dispatchers.IO) { TrackEdgeScanner.levels(context, nextUri, 0, SCAN_START_MS) }
+                starts[next.mediaId] = db?.let { EdgeMath.start(it) } ?: TrackStart(0, -99f)
+                Log.i(TAG, "comienzo real de la siguiente: ${starts[next.mediaId]}")
             }
         }
     }
@@ -79,11 +122,11 @@ class CrossfadeController(
      *    las dos suenan juntas, una baja y la otra sube.
      * Si algo falla, no se toca nada: la canción termina de forma normal.
      */
-    private fun beginFade(durationMs: Long) {
+    private fun beginFade(durationMs: Long, endMs: Long) {
         val item = main.currentMediaItem ?: return
         if (item === attempted) return
         attempted = item
-        val mixStart = main.duration - durationMs
+        val mixStart = endMs - durationMs
         if (mixStart <= main.currentPosition) return
         Log.i(TAG, "preparar: pos=${main.currentPosition} dur=${main.duration} mezcla=$durationMs desde=$mixStart")
         val aux = ExoPlayer.Builder(context)
@@ -97,8 +140,7 @@ class CrossfadeController(
                 prepare()
             }
         tail = aux
-        // Se mide el volumen de la canción que sale para igualarlo con la que entra
-        if (!tapAcquired) { tap.acquire(); tapAcquired = true }
+        tap.mixing = true // el nivelador automático no corrige mientras se mezcla
 
         fadeJob = scope.launch {
             try {
@@ -124,34 +166,29 @@ class CrossfadeController(
                     }
                     delay(5)
                 }
-                // Relevo: la cola sigue sonando y el principal pasa a la siguiente canción
-                val outDb = tap.fastRmsDb
+                // Relevo: la cola sigue sonando y el principal pasa a la siguiente canción,
+                // directo a donde empieza su música (sin el silencio inicial)
+                val nextIndex = main.nextMediaItemIndex
+                if (nextIndex == C.INDEX_UNSET) return@launch
+                val next = main.getMediaItemAt(nextIndex)
+                val nextStart = starts[next.mediaId]
+                val outEnd = ends[item.mediaId]
+                // Volúmenes medidos ANTES de mezclar: el ajuste queda fijo (no sube y baja en el medio)
+                val (outGain, inGain) = QueueOps.mixLevelGains(outEnd?.levelDb ?: -99f, nextStart?.levelDb ?: -99f)
                 aux.volume = 1f
                 main.volume = 0f
                 ownSkip = true
-                main.seekToNextMediaItem()
-                Log.i(TAG, "mezclando: cola=${aux.currentPosition}")
+                main.seekTo(nextIndex, nextStart?.contentStartMs ?: 0L)
+                Log.i(TAG, "mezclando: cola=${aux.currentPosition} siguiente desde=${nextStart?.contentStartMs} ajuste=($outGain, $inGain)")
 
-                // La mezcla dura lo que le queda a la canción anterior (dentro de lo elegido)
-                val remaining = (aux.duration - aux.currentPosition).takeIf { aux.duration > 0 } ?: durationMs
-                val length = remaining.coerceIn(durationMs, durationMs + 1_000)
                 val start = System.currentTimeMillis()
-                var outGain = 1f
-                var inGain = 1f
                 while (isActive) {
-                    val elapsed = System.currentTimeMillis() - start
-                    val t = (elapsed.toFloat() / length).coerceIn(0f, 1f)
-                    // El medidor ya escucha solo a la canción nueva: se iguala el nivel de a poco
-                    if (elapsed > LEVEL_AFTER_MS) {
-                        val (o, i) = QueueOps.mixLevelGains(outDb, tap.fastRmsDb)
-                        outGain += (o - outGain) * 0.15f
-                        inGain += (i - inGain) * 0.15f
-                    }
+                    val t = ((System.currentTimeMillis() - start).toFloat() / durationMs).coerceIn(0f, 1f)
                     val (vo, vi) = QueueOps.mixVolumes(t, outGain, inGain)
-                    aux.volume = vo
+                    if (aux.playbackState != Player.STATE_ENDED) aux.volume = vo
                     main.volume = vi
-                    if (t >= 1f || aux.playbackState == Player.STATE_ENDED) break
-                    delay(40)
+                    if (t >= 1f) break
+                    delay(30)
                 }
                 Log.i(TAG, "mezcla terminada")
             } finally {
@@ -169,15 +206,17 @@ class CrossfadeController(
     }
 
     private fun finishFade() {
-        if (tapAcquired) { tap.release(); tapAcquired = false }
+        tap.mixing = false
         tail?.release()
         tail = null
         main.volume = 1f
     }
 
     private companion object {
-        /** Tiempo para que el medidor deje de escuchar la canción anterior. */
-        const val LEVEL_AFTER_MS = 450L
+        /** Tramo final que se analiza para encontrar dónde termina la música. */
+        const val SCAN_END_MS = 15_000L
+        /** Tramo inicial que se analiza en la canción siguiente. */
+        const val SCAN_START_MS = 6_000L
         const val TAG = "DrMix"
     }
 

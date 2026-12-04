@@ -32,7 +32,7 @@ import com.drmusic.player.domain.VisualizerStyle
 
 /** Los estilos circulares solo lucen alrededor de la carátula: en una franja quedan chicos. */
 fun effectiveLayout(style: VisualizerStyle, layout: VisualizerLayout): VisualizerLayout =
-    if (style == VisualizerStyle.RADIAL || style == VisualizerStyle.CIRCLE) VisualizerLayout.AROUND_ART else layout
+    if (style.isCircular) VisualizerLayout.AROUND_ART else layout
 
 /**
  * Carátula + visualizador juntos, sin la caja negra, según el diseño elegido.

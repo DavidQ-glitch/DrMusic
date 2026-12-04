@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -133,6 +134,15 @@ fun Visualizer(
                 VisualizerStyle.LED -> drawLedRing(bars, fx, palette)
                 VisualizerStyle.PARTICLES -> drawParticlesRing(bars, fx, palette)
                 VisualizerStyle.AURORA -> drawAuroraRing(bars, fx, palette)
+                VisualizerStyle.SPIRAL -> drawSpiral(bars, fx, palette)
+                VisualizerStyle.RINGS -> drawRings(bars, fx, palette)
+                VisualizerStyle.STARBURST -> drawStarburst(bars, fx, palette)
+                VisualizerStyle.PETALS -> drawPetals(bars, fx, palette)
+                VisualizerStyle.MOUNTAIN -> drawMountainRing(bars, fx, palette)
+                VisualizerStyle.DOT_MATRIX -> drawDotMatrixRing(bars, fx, palette)
+                VisualizerStyle.DOUBLE_WAVE -> drawDoubleWaveRing(vm.engine.wave, bars, fx, palette)
+                VisualizerStyle.BLOCKS_3D -> drawBlocksRing(bars, fx, palette)
+                VisualizerStyle.BATTERY -> drawBatteryRing(bars, fx, palette)
                 // Barras, Espejo, Neón, Radial, Circular y Espejo central → barras radiales
                 else -> drawRadial(bars, fx, palette)
             } else when (style) {
@@ -146,6 +156,15 @@ fun Visualizer(
                 VisualizerStyle.AURORA -> drawAurora(bars, fx, palette)
                 VisualizerStyle.PARTICLES -> drawParticles(bars, fx, palette)
                 VisualizerStyle.CENTER_MIRROR -> drawCenterMirror(bars, palette, artworkColors)
+                VisualizerStyle.SPIRAL -> drawSpiral(bars, fx, palette)
+                VisualizerStyle.RINGS -> drawRings(bars, fx, palette)
+                VisualizerStyle.STARBURST -> drawStarburst(bars, fx, palette)
+                VisualizerStyle.PETALS -> drawPetals(bars, fx, palette)
+                VisualizerStyle.MOUNTAIN -> drawMountain(bars, fx, palette)
+                VisualizerStyle.DOT_MATRIX -> drawDotMatrix(bars, palette)
+                VisualizerStyle.DOUBLE_WAVE -> drawDoubleWave(vm.engine.wave, bars, fx, palette)
+                VisualizerStyle.BLOCKS_3D -> drawBlocks3d(bars, palette)
+                VisualizerStyle.BATTERY -> drawBattery(bars, fx, palette)
             }
         }
     }
@@ -530,6 +549,324 @@ private fun DrawScope.drawCenterMirror(bars: FloatArray, palette: VisualizerPale
             drawRoundRect(col, Offset(x, cy - h), Size(w - 2f, h * 2 + 1f), CornerRadius(radius, radius))
         }
     }
+}
+
+// ---------------------------------------------------------------- estilos 1.2.6
+
+/** Espiral: el espectro enroscado en dos vueltas alrededor de la carátula, girando despacio. */
+private fun DrawScope.drawSpiral(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val n = 96
+    val turns = 2f
+    val width = 2.6.dp.toPx()
+    for (i in 0 until n) {
+        val t = i.toFloat() / n
+        val a = t * turns * 2 * PI.toFloat() + fx.timeSec * 0.35f
+        val v = sample(bars, (t * (bars.size - 1)).toInt(), bars.size) / 255f
+        val r0 = g.r + 6f + t * g.maxLen * 0.45f
+        val r1 = r0 + 3f + v * g.maxLen * 0.5f
+        val col = palette.positionColor(t)
+        val s = Offset(g.c.x + cos(a) * r0, g.c.y + sin(a) * r0)
+        val e = Offset(g.c.x + cos(a) * r1, g.c.y + sin(a) * r1)
+        drawLine(col.copy(alpha = 0.25f), s, e, strokeWidth = width * 2.2f, cap = StrokeCap.Round)
+        drawLine(col, s, e, strokeWidth = width, cap = StrokeCap.Round)
+    }
+}
+
+/** Anillos: círculos concéntricos que laten, cada uno con una banda del espectro (graves adentro). */
+private fun DrawScope.drawRings(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val count = 6
+    val band = bars.size / count
+    for (k in 0 until count) {
+        var e = 0f
+        for (i in k * band until (k + 1) * band) e += bars[i]
+        e = e / band / 255f
+        val base = g.r + 6f + (k + 0.5f) * g.maxLen / count
+        val r = base + e * g.maxLen / count * 0.9f
+        val col = palette.positionColor(k / (count - 1f))
+        drawCircle(col.copy(alpha = 0.15f + 0.25f * e), r, g.c, style = Stroke((6 + 10 * e).dp.toPx()))
+        drawCircle(col.copy(alpha = 0.5f + 0.5f * e), r, g.c, style = Stroke((1.5f + 2.5f * e).dp.toPx()))
+    }
+}
+
+/** Estallido: rayos finos que salen disparados del centro, más largos con los golpes de bajo. */
+private fun DrawScope.drawStarburst(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val rays = 72
+    for (i in 0 until rays) {
+        val a = (i.toFloat() / rays) * 2 * PI.toFloat() + fx.timeSec * 0.15f
+        val v = sample(bars, if (i < rays / 2) i else rays - 1 - i, rays / 2) / 255f
+        val len = (v * (if (i % 2 == 0) 1f else 0.6f) + fx.beat * 0.15f).coerceAtMost(1f) * g.maxLen
+        val r0 = g.r + 4f
+        val col = palette.barColor((v * 255).toInt())
+        val s = Offset(g.c.x + cos(a) * r0, g.c.y + sin(a) * r0)
+        val e = Offset(g.c.x + cos(a) * (r0 + len), g.c.y + sin(a) * (r0 + len))
+        drawLine(col.copy(alpha = 0.3f), s, e, strokeWidth = 3.5.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(col, s, e, strokeWidth = 1.2.dp.toPx(), cap = StrokeCap.Round)
+    }
+    if (fx.beat > 0f) drawCircle(palette.barColor(255).copy(alpha = 0.18f * fx.beat), g.r + g.maxLen * 0.2f, g.c)
+}
+
+/** Pétalos: una flor que se abre con la música, cada pétalo es una banda del espectro. */
+private fun DrawScope.drawPetals(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val count = 12
+    for (layer in 0..1) for (k in 0 until count) {
+        val idx = if (k < count / 2) k else count - 1 - k
+        val v = sample(bars, idx, count / 2) / 255f
+        val deg = k * 360f / count + fx.timeSec * 6f + layer * (180f / count)
+        val len = g.maxLen * (0.35f + 0.65f * v) * (if (layer == 0) 1f else 0.6f)
+        val w = (2 * PI.toFloat() * g.r / count) * (if (layer == 0) 0.55f else 0.4f)
+        val col = palette.positionColor(if (layer == 0) 0.25f + 0.75f * v else 0.9f)
+        rotate(deg, g.c) {
+            drawOval(
+                col.copy(alpha = if (layer == 0) 0.55f else 0.75f),
+                topLeft = Offset(g.c.x - w / 2, g.c.y - g.r - 2f - len),
+                size = Size(w, len + 6f),
+            )
+        }
+    }
+}
+
+/** Montaña: el espectro como una cordillera rellena, con la cresta iluminada. */
+private fun DrawScope.drawMountain(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val n = 48
+    val pts = List(n) { i ->
+        val v = sample(bars, i, n) / 255f
+        Offset(i * size.width / (n - 1), size.height - 2f - v * size.height * 0.9f)
+    }
+    val ridge = smoothPath(pts, closed = false)
+    val area = Path().apply { addPath(ridge); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
+    val colors = listOf(palette.positionColor(0f), palette.positionColor(0.5f), palette.positionColor(1f))
+    drawPath(area, Brush.horizontalGradient(colors.map { it.copy(alpha = 0.55f) }))
+    drawPath(area, Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f))))
+    drawPath(ridge, Brush.horizontalGradient(colors), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+}
+
+private fun DrawScope.drawMountainRing(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val n = 64
+    val pts = List(n) { i ->
+        val t = i.toFloat() / n
+        val a = t * 2 * PI.toFloat() - PI.toFloat() / 2
+        val idx = if (t < 0.5f) t * 2 else (1 - t) * 2
+        val v = sample(bars, (idx * (bars.size - 1)).toInt(), bars.size) / 255f
+        val rr = g.r + 4f + v * g.maxLen * 0.95f
+        Offset(g.c.x + cos(a) * rr, g.c.y + sin(a) * rr)
+    }
+    val path = smoothPath(pts, closed = true)
+    drawPath(path, Brush.radialGradient(listOf(palette.positionColor(0f).copy(alpha = 0.7f), palette.positionColor(1f).copy(alpha = 0.35f)), g.c, g.r + g.maxLen))
+    drawPath(path, palette.positionColor(1f), style = Stroke(2.dp.toPx()))
+}
+
+/** Matriz de puntos: como un panel de LEDs redondos, con los apagados apenas visibles. */
+private fun DrawScope.drawDotMatrix(bars: FloatArray, palette: VisualizerPalette) {
+    val cols = 24
+    val rows = 12
+    val cw = size.width / cols
+    val rh = size.height / rows
+    val r = min(cw, rh) * 0.36f
+    val off = Color.White.copy(alpha = 0.06f)
+    for (i in 0 until cols) {
+        val lit = (sample(bars, i, cols) / 255f * rows).roundToInt()
+        for (j in 0 until rows) {
+            val c = Offset(i * cw + cw / 2, size.height - j * rh - rh / 2)
+            if (j < lit) {
+                val col = palette.positionColor(j / (rows - 1f))
+                drawCircle(col.copy(alpha = 0.25f), r * 1.6f, c)
+                drawCircle(col, r, c)
+            } else drawCircle(off, r, c)
+        }
+    }
+}
+
+private fun DrawScope.drawDotMatrixRing(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val rays = 36
+    val rows = 8
+    val step = g.maxLen / rows
+    val dot = min(step * 0.32f, (PI.toFloat() * g.r / rays) * 0.7f)
+    val off = Color.White.copy(alpha = 0.06f)
+    for (i in 0 until rays) {
+        val a = (i.toFloat() / rays) * 2 * PI.toFloat() - PI.toFloat() / 2
+        val lit = (sample(bars, if (i < rays / 2) i else rays - 1 - i, rays / 2) / 255f * rows).roundToInt()
+        for (j in 0 until rows) {
+            val rr = g.r + 8f + j * step + step / 2
+            val c = Offset(g.c.x + cos(a) * rr, g.c.y + sin(a) * rr)
+            if (j < lit) drawCircle(palette.positionColor(j / (rows - 1f)), dot, c) else drawCircle(off, dot, c)
+        }
+    }
+}
+
+/** Doble onda: dos ondas entrelazadas que se cruzan, una por cada extremo de la paleta. */
+private fun DrawScope.drawDoubleWave(wave: FloatArray, bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val mid = size.height / 2
+    val energy = bars.average().toFloat() / 255f
+    val n = 64
+    for (k in 0..1) {
+        val pts = List(n) { i ->
+            val t = i.toFloat() / (n - 1)
+            val w = wave[(t * (wave.size - 1)).toInt()].coerceIn(-1f, 1f)
+            val swing = sin(t * 2 * PI.toFloat() * 1.5f + fx.timeSec * (if (k == 0) 2f else -2.6f))
+            val y = mid + (w * 0.5f + swing * (0.2f + 0.5f * energy)) * mid * 0.85f * (if (k == 0) 1f else -1f)
+            Offset(t * size.width, y)
+        }
+        val path = smoothPath(pts, closed = false)
+        val col = palette.positionColor(if (k == 0) 0.15f else 0.95f)
+        drawPath(path, col.copy(alpha = 0.25f), style = Stroke(8.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(path, col, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+    }
+}
+
+private fun DrawScope.drawDoubleWaveRing(wave: FloatArray, bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val energy = bars.average().toFloat() / 255f
+    val base = g.r + 8.dp.toPx() + g.maxLen * 0.3f
+    val n = 90
+    for (k in 0..1) {
+        val pts = List(n) { i ->
+            val t = i.toFloat() / n
+            val a = t * 2 * PI.toFloat() - PI.toFloat() / 2
+            val w = wave[(t * (wave.size - 1)).toInt()].coerceIn(-1f, 1f)
+            val swing = sin(a * 4 + fx.timeSec * (if (k == 0) 1.5f else -1.9f))
+            val rr = base + (w * 0.4f + swing * (0.25f + 0.4f * energy)) * g.maxLen * 0.5f * (if (k == 0) 1f else -1f)
+            Offset(g.c.x + cos(a) * rr, g.c.y + sin(a) * rr)
+        }
+        val path = smoothPath(pts, closed = true)
+        val col = palette.positionColor(if (k == 0) 0.15f else 0.95f)
+        drawPath(path, col.copy(alpha = 0.25f), style = Stroke(7.dp.toPx()))
+        drawPath(path, col, style = Stroke(2.dp.toPx()))
+    }
+}
+
+/** Bloques 3D: columnas con tapa y costado iluminados, como cubos apilados. */
+private fun DrawScope.drawBlocks3d(bars: FloatArray, palette: VisualizerPalette) {
+    val cols = 16
+    val depth = min(size.width / cols * 0.35f, 10.dp.toPx())
+    val w = size.width / cols - depth - 3f
+    for (i in 0 until cols) {
+        val v = sample(bars, i, cols) / 255f
+        val h = v * (size.height - depth - 4f)
+        val x = i * (size.width / cols) + 1f
+        val top = size.height - h
+        val front = palette.positionColor(v)
+        drawRect(front, Offset(x, top), Size(w, h))
+        val lid = Path().apply { moveTo(x, top); lineTo(x + depth, top - depth); lineTo(x + w + depth, top - depth); lineTo(x + w, top); close() }
+        drawPath(lid, lerp(front, Color.White, 0.45f))
+        val side = Path().apply { moveTo(x + w, top); lineTo(x + w + depth, top - depth); lineTo(x + w + depth, size.height - depth); lineTo(x + w, size.height); close() }
+        drawPath(side, lerp(front, Color.Black, 0.4f))
+    }
+}
+
+private fun DrawScope.drawBlocksRing(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val rays = 32
+    val width = (2 * PI.toFloat() * g.r / rays) * 0.62f
+    for (i in 0 until rays) {
+        val a = (i.toFloat() / rays) * 2 * PI.toFloat() - PI.toFloat() / 2
+        val v = sample(bars, if (i < rays / 2) i else rays - 1 - i, rays / 2) / 255f
+        val r0 = g.r + 6f
+        val r1 = r0 + 4f + v * g.maxLen
+        val dx = cos(a); val dy = sin(a)
+        val col = palette.positionColor(v)
+        // costado (sombra corrida) + frente + tapa clara
+        val shift = Offset(-dy, dx) * (width * 0.35f)
+        drawLine(lerp(col, Color.Black, 0.45f), Offset(g.c.x + dx * r0, g.c.y + dy * r0) + shift, Offset(g.c.x + dx * r1, g.c.y + dy * r1) + shift, strokeWidth = width)
+        drawLine(col, Offset(g.c.x + dx * r0, g.c.y + dy * r0), Offset(g.c.x + dx * r1, g.c.y + dy * r1), strokeWidth = width)
+        drawLine(lerp(col, Color.White, 0.5f), Offset(g.c.x + dx * (r1 - 3f), g.c.y + dy * (r1 - 3f)), Offset(g.c.x + dx * r1, g.c.y + dy * r1), strokeWidth = width)
+    }
+}
+
+/** Curva suave (cuadráticas por los puntos medios) a través de [pts]. */
+private fun smoothPath(pts: List<Offset>, closed: Boolean): Path = Path().apply {
+    if (pts.isEmpty()) return@apply
+    if (closed) {
+        val n = pts.size
+        val m0 = (pts[n - 1] + pts[0]) / 2f
+        moveTo(m0.x, m0.y)
+        for (i in 0 until n) {
+            val p = pts[i]; val q = pts[(i + 1) % n]
+            val m = (p + q) / 2f
+            quadraticTo(p.x, p.y, m.x, m.y)
+        }
+        close()
+    } else {
+        moveTo(pts[0].x, pts[0].y)
+        for (i in 1 until pts.size - 1) {
+            val m = (pts[i] + pts[i + 1]) / 2f
+            quadraticTo(pts[i].x, pts[i].y, m.x, m.y)
+        }
+        lineTo(pts.last().x, pts.last().y)
+    }
+}
+
+/**
+ * Batería: rayos eléctricos en espejo que salen del centro y chispean con los agudos;
+ * el núcleo brilla con los graves. Los rayos cambian de forma ~20 veces por segundo.
+ */
+private fun DrawScope.drawBattery(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val c = Offset(size.width / 2, size.height / 2)
+    val (bass, treble) = bassTreble(bars)
+    val tick = (fx.timeSec * 20).toInt()
+    val segs = 12
+    for (side in intArrayOf(-1, 1)) for (k in 0 until 3) {
+        val rnd = Random(tick * 131 + k * 17 + side)
+        val path = Path().apply { moveTo(c.x, c.y) }
+        for (i in 1..segs) {
+            val t = i.toFloat() / segs
+            val x = c.x + side * t * size.width / 2
+            val jitter = (rnd.nextFloat() - 0.5f) * size.height * (0.15f + 0.7f * treble) * (1f - t * 0.6f)
+            val y = c.y + jitter + sin(fx.timeSec * 3 + k + i) * size.height * 0.06f
+            path.lineTo(x, y)
+        }
+        drawBolt(path, palette.positionColor(k / 2f), bass)
+    }
+    drawCore(c, min(size.width, size.height) * (0.06f + 0.1f * bass), palette, bass)
+}
+
+private fun DrawScope.drawBatteryRing(bars: FloatArray, fx: FxState, palette: VisualizerPalette) {
+    val g = ring(fx)
+    val (bass, treble) = bassTreble(bars)
+    val tick = (fx.timeSec * 20).toInt()
+    val bolts = 10
+    val segs = 8
+    for (b in 0 until bolts) {
+        val rnd = Random(tick * 97 + b)
+        val v = sample(bars, if (b < bolts / 2) b else bolts - 1 - b, bolts / 2) / 255f
+        val a0 = (b.toFloat() / bolts) * 2 * PI.toFloat() + fx.timeSec * 0.4f
+        val len = g.maxLen * (0.35f + 0.65f * v)
+        val path = Path()
+        for (i in 0..segs) {
+            val t = i.toFloat() / segs
+            val a = a0 + (rnd.nextFloat() - 0.5f) * (0.08f + 0.35f * treble) * t
+            val rr = g.r + 4f + t * len
+            val p = Offset(g.c.x + cos(a) * rr, g.c.y + sin(a) * rr)
+            if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+        }
+        drawBolt(path, palette.positionColor(b.toFloat() / (bolts - 1)), bass)
+    }
+    drawCircle(palette.positionColor(0.8f).copy(alpha = 0.35f + 0.4f * bass), g.r + 3f, g.c, style = Stroke((2 + 3 * bass).dp.toPx()))
+}
+
+/** Un rayo: halo ancho de color + núcleo fino casi blanco. */
+private fun DrawScope.drawBolt(path: Path, color: Color, bass: Float) {
+    drawPath(path, color.copy(alpha = 0.18f), style = Stroke((7 + 6 * bass).dp.toPx(), cap = StrokeCap.Round))
+    drawPath(path, color.copy(alpha = 0.6f), style = Stroke((2.5f + 2 * bass).dp.toPx(), cap = StrokeCap.Round))
+    drawPath(path, lerp(color, Color.White, 0.7f), style = Stroke(1.dp.toPx(), cap = StrokeCap.Round))
+}
+
+private fun DrawScope.drawCore(c: Offset, r: Float, palette: VisualizerPalette, bass: Float) {
+    drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f), palette.positionColor(0.6f).copy(alpha = 0.5f), Color.Transparent), c, r * 2.5f), r * 2.5f, c)
+    drawCircle(palette.positionColor(0.9f).copy(alpha = 0.3f + 0.5f * bass), r * 0.6f, c)
+}
+
+/** Energía de graves y agudos (0..1). */
+private fun bassTreble(bars: FloatArray): Pair<Float, Float> {
+    var b = 0f; var h = 0f
+    for (i in 0 until 6) b += bars[i]
+    for (i in bars.size / 2 until bars.size) h += bars[i]
+    return (b / (6 * 255f)) to (h / ((bars.size - bars.size / 2) * 255f) * 1.6f).coerceAtMost(1f)
 }
 
 /** Re-muestreo lineal de [src] a [count] puntos. */

@@ -37,6 +37,9 @@ class AudioTap @Inject constructor() : TeeAudioProcessor.AudioBufferSink {
 
     /** Cuántos lo están usando (visualizadores en pantalla, nivelador). Con 0 no procesa nada. */
     private val users = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /** true mientras "Enganchar temas" mezcla dos canciones: el nivelador automático espera. */
+    @Volatile var mixing: Boolean = false
     fun acquire() { users.incrementAndGet() }
     fun release() { users.updateAndGet { (it - 1).coerceAtLeast(0) } }
 

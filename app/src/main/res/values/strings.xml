@@ -175,7 +175,7 @@
     <string name="set_visualizer_layout">Visualizador en Reproduciendo</string>
     <string name="vis_layout_label">Diseño</string>
     <string name="vis_style_label">Estilo</string>
-    <string name="vis_circular_note">Radial y Circular siempre se muestran alrededor de la carátula.</string>
+    <string name="vis_circular_note">Radial, Circular, Espiral, Anillos, Estallido y Pétalos siempre se muestran alrededor de la carátula.</string>
     <string name="apply">Aplicar</string>
     <string name="applied">Aplicado</string>
     <string name="discard">Descartar</string>
@@ -256,4 +256,17 @@
         <item quantity="one">%d minuto</item>
         <item quantity="other">%d minutos</item>
     </plurals>
+    <string name="vc_fire">Fuego</string>
+    <string name="vc_lava">Lava</string>
+    <string name="vc_ice">Hielo</string>
+    <string name="vc_rainbow">Arcoíris</string>
+    <string name="vis_spiral">Espiral</string>
+    <string name="vis_rings">Anillos</string>
+    <string name="vis_mountain">Montaña</string>
+    <string name="vis_dot_matrix">Matriz de puntos</string>
+    <string name="vis_starburst">Estallido</string>
+    <string name="vis_double_wave">Doble onda</string>
+    <string name="vis_blocks_3d">Bloques 3D</string>
+    <string name="vis_petals">Pétalos</string>
+    <string name="vis_battery">Batería</string>
 </resources>

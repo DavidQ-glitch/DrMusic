@@ -5,6 +5,11 @@ enum class SongSort { TITLE, ARTIST, DATE_ADDED, DURATION }
 enum class VisualizerStyle {
     BARS, MIRROR, CIRCLE, WAVE,
     NEON_PEAKS, RADIAL, LED, AURORA, PARTICLES, CENTER_MIRROR,
+    SPIRAL, RINGS, MOUNTAIN, DOT_MATRIX, STARBURST, DOUBLE_WAVE, BLOCKS_3D, PETALS, BATTERY;
+
+    /** Estilos redondos: solo lucen alrededor de la carátula. */
+    val isCircular: Boolean
+        get() = this == RADIAL || this == CIRCLE || this == SPIRAL || this == RINGS || this == STARBURST || this == PETALS
 }
 
 /** Dónde se dibuja el visualizador respecto de la carátula. */

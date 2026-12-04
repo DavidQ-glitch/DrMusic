@@ -176,6 +176,7 @@ class AudioEffectsController @Inject constructor(
                             delay(LEVELER_TICK_MS)
                             if (loud == null) continue
                             if (System.nanoTime() - tap.lastWriteNanos > 600_000_000L) continue
+                            if (tap.mixing) continue // durante la mezcla de dos canciones no se corrige
                             val next = AutoLeveler.next(autoGainDb, tap.rmsDb)
                             if (next != autoGainDb) { autoGainDb = next; applyLoudness(current) }
                         }

@@ -165,7 +165,7 @@
     <string name="set_visualizer_layout">Now playing visualizer</string>
     <string name="vis_layout_label">Layout</string>
     <string name="vis_style_label">Style</string>
-    <string name="vis_circular_note">Radial and Circle are always shown around the artwork.</string>
+    <string name="vis_circular_note">Radial, Circle, Spiral, Rings, Starburst and Petals are always shown around the artwork.</string>
     <string name="apply">Apply</string>
     <string name="applied">Applied</string>
     <string name="discard">Discard</string>
@@ -245,4 +245,17 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
+    <string name="vc_fire">Fire</string>
+    <string name="vc_lava">Lava</string>
+    <string name="vc_ice">Ice</string>
+    <string name="vc_rainbow">Rainbow</string>
+    <string name="vis_spiral">Spiral</string>
+    <string name="vis_rings">Rings</string>
+    <string name="vis_mountain">Mountain</string>
+    <string name="vis_dot_matrix">Dot matrix</string>
+    <string name="vis_starburst">Starburst</string>
+    <string name="vis_double_wave">Double wave</string>
+    <string name="vis_blocks_3d">3D blocks</string>
+    <string name="vis_petals">Petals</string>
+    <string name="vis_battery">Battery</string>
 </resources>

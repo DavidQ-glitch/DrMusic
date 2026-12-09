@@ -16,6 +16,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -46,6 +47,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,12 +70,19 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var hooks: PlaybackHooks
     @Inject lateinit var listeningStats: com.drmusic.player.data.stats.ListeningStatsRepository
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** Un error en una tarea interna se registra en vez de cerrar el servicio (y cortar la música). */
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate +
+            CoroutineExceptionHandler { _, e -> PlaybackLog.write(this, "error interno", e) },
+    )
     private lateinit var player: ExoPlayer
     private lateinit var session: MediaLibrarySession
     private lateinit var crossfade: CrossfadeController
     @Volatile private var settings = AppSettings()
     private var gapJob: Job? = null
+    private var recoverJob: Job? = null
+    private var recentErrors = 0
+    private var lastErrorAt = 0L
 
     private val audioAttributes = AudioAttributes.Builder()
         .setUsage(C.USAGE_MEDIA)
@@ -145,7 +154,11 @@ class PlaybackService : MediaLibraryService() {
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         observeSleepTimer()
-        scope.launch { restoreQueue(autoPlay = false) }
+        PlaybackLog.write(this, "servicio iniciado")
+        scope.launch {
+            player.repeatMode = settingsRepository.repeatMode()
+            restoreQueue(autoPlay = false)
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
@@ -176,6 +189,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        PlaybackLog.write(this, "servicio cerrado")
+        recoverJob?.cancel()
         runCatching { unregisterReceiver(screenOffReceiver) }
         saveResumeBlocking()
         kotlinx.coroutines.runBlocking { listeningStats.flush() }
@@ -230,8 +245,63 @@ class PlaybackService : MediaLibraryService() {
             if (player.isPlaying) crossfade.setActive(settings.crossfadeSec > 0)
         }
 
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            scope.launch { settingsRepository.setRepeatMode(repeatMode) }
+        }
+
+        /** Registra por qué se pausó sola (foco de audio, Bluetooth desconectado...). */
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                val why = when (reason) {
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS -> "otra app tomó el audio"
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY -> "se desconectó la salida de audio"
+                    Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM -> "fin de la lista"
+                    else -> "motivo $reason"
+                }
+                PlaybackLog.write(this@PlaybackService, "pausa automática: $why")
+            }
+        }
+
+        override fun onPlaybackSuppressionReasonChanged(reason: Int) {
+            if (reason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
+                PlaybackLog.write(this@PlaybackService, "audio suspendido por el sistema: motivo $reason")
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) = recoverFromError(error)
+
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
             hooks.onAudioSessionId(audioSessionId)
+        }
+    }
+
+    // ---------------------------------------------------------------- errores
+
+    /**
+     * Sin esto, un error (p. ej. la salida Bluetooth del auto que se cae un instante, o un
+     * archivo dañado) deja el reproductor detenido para siempre. Se reintenta solo, o se pasa
+     * a la siguiente canción si el problema es el archivo.
+     */
+    private fun recoverFromError(error: PlaybackException) {
+        val now = SystemClock.elapsedRealtime()
+        recentErrors = if (now - lastErrorAt < QueueOps.ERROR_WINDOW_MS) recentErrors + 1 else 1
+        lastErrorAt = now
+        if (crossfade.isFading) crossfade.cancelFade()
+        player.volume = 1f
+        val action = QueueOps.errorAction(error.errorCode, recentErrors, player.hasNextMediaItem())
+        PlaybackLog.write(
+            this, "error ${error.errorCodeName} (${recentErrors}º seguido) en ${player.currentMediaItem?.mediaId} " +
+                "pos=${player.currentPosition} -> $action",
+            error,
+        )
+        recoverJob?.cancel()
+        if (!player.playWhenReady || action == QueueOps.ErrorAction.GIVE_UP) return
+        recoverJob = scope.launch {
+            delay(if (action == QueueOps.ErrorAction.SKIP) 300L else QueueOps.errorRetryDelayMs(recentErrors))
+            if (player.playerError == null || !player.playWhenReady) return@launch
+            if (action == QueueOps.ErrorAction.SKIP) player.seekToNextMediaItem()
+            player.prepare()
+            player.play()
         }
     }
 

@@ -9,9 +9,12 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.drmusic.player.data.media.LibraryRepository
+import com.drmusic.player.data.prefs.SettingsRepository
 import com.drmusic.player.domain.Song
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +46,9 @@ data class PlayerUiState(
 class PlayerConnection @Inject constructor(
     @ApplicationContext private val context: Context,
     private val library: LibraryRepository,
+    private val settings: SettingsRepository,
 ) {
+    private val scope = MainScope()
     private var controller: MediaController? = null
     private val pending = mutableListOf<(MediaController) -> Unit>()
     private var connecting = false
@@ -51,8 +56,14 @@ class PlayerConnection @Inject constructor(
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
-    /** Orden original antes de mezclar (para poder des-mezclar). */
+    /** Orden original antes de mezclar (para poder des-mezclar). No nulo = aleatorio activo. */
     private var unshuffled: List<String>? = null
+
+    /** Guarda el aleatorio para que siga igual al volver a abrir la app. */
+    private fun saveShuffle() {
+        val original = unshuffled
+        scope.launch { settings.setShuffleState(original != null, original) }
+    }
 
     fun connect() {
         if (controller != null || connecting) return
@@ -62,13 +73,22 @@ class PlayerConnection @Inject constructor(
         future.addListener({
             connecting = false
             val c = runCatching { future.get() }.getOrNull() ?: return@addListener
-            controller = c
-            c.addListener(object : Player.Listener {
-                override fun onEvents(player: Player, events: Player.Events) = refresh()
-            })
-            refresh()
-            pending.forEach { it(c) }
-            pending.clear()
+            scope.launch {
+                // Recupera el aleatorio guardado antes de atender cualquier acción pendiente
+                val (on, original) = runCatching { settings.shuffleState() }.getOrDefault(false to emptyList())
+                if (on && unshuffled == null) {
+                    val ids = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }
+                    val present = ids.toSet()
+                    unshuffled = original.filter { it in present }.ifEmpty { ids }
+                }
+                controller = c
+                c.addListener(object : Player.Listener {
+                    override fun onEvents(player: Player, events: Player.Events) = refresh()
+                })
+                refresh()
+                pending.forEach { it(c) }
+                pending.clear()
+            }
         }, ContextCompat.getMainExecutor(context))
     }
 
@@ -109,10 +129,12 @@ class PlayerConnection @Inject constructor(
     fun play(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false) = withController { c ->
         if (songs.isEmpty()) return@withController
         var list = songs
+        // Con el aleatorio activo, una lista nueva también se mezcla (empezando por la elegida)
+        val doShuffle = shuffle || unshuffled != null
         // startIndex < 0 con shuffle = "mezclar todo" empezando por una al azar
-        var index = if (shuffle && startIndex < 0) songs.indices.random() else startIndex.coerceIn(0, songs.lastIndex)
+        var index = if (doShuffle && startIndex < 0) songs.indices.random() else startIndex.coerceIn(0, songs.lastIndex)
         unshuffled = null
-        if (shuffle) {
+        if (doShuffle) {
             unshuffled = songs.map { it.mediaId }
             list = QueueOps.shuffleKeepingCurrent(songs, index)
             index = 0
@@ -120,6 +142,7 @@ class PlayerConnection @Inject constructor(
         c.setMediaItems(list.map { it.toMediaItem() }, index, 0L)
         c.prepare()
         c.play()
+        saveShuffle()
     }
 
     fun playPause() = withController { c ->
@@ -159,6 +182,7 @@ class PlayerConnection @Inject constructor(
             val present = ids.toSet()
             reorderAroundCurrent(c, currentIdx, original.filter { it in present } + ids.filter { it !in original.toSet() })
         }
+        saveShuffle()
         refresh()
     }
 

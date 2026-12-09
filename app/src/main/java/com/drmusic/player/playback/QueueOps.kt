@@ -106,4 +106,33 @@ object QueueOps {
         val remaining = durationMs - positionMs
         return remaining in 1..crossfadeMs
     }
+
+    // ---------------------------------------------------------------- errores de reproducción
+
+    enum class ErrorAction { RETRY, SKIP, GIVE_UP }
+
+    /** Errores seguidos (dentro de [ERROR_WINDOW_MS]) antes de dejar de reintentar solo. */
+    const val MAX_ERROR_RETRIES = 6
+    const val ERROR_WINDOW_MS = 60_000L
+
+    /**
+     * Qué hacer ante un error del reproductor (códigos de PlaybackException).
+     * - Problema del archivo (lectura, formato, decodificación): pasar a la siguiente.
+     * - Problema de la salida de audio (Bluetooth que se reconecta, etc.) u otro: reintentar
+     *   en el mismo punto.
+     * Tras muchos errores seguidos se rinde y queda en pausa, para no entrar en un bucle.
+     */
+    fun errorAction(errorCode: Int, recentErrors: Int, hasNext: Boolean): ErrorAction {
+        if (recentErrors > MAX_ERROR_RETRIES) return ErrorAction.GIVE_UP
+        val decoderInit = errorCode == 4001 // falta de recursos del decodificador: suele ser pasajero
+        val fileProblem = errorCode in 2000..4999 && !decoderInit
+        return when {
+            !fileProblem -> ErrorAction.RETRY
+            hasNext -> ErrorAction.SKIP
+            else -> ErrorAction.GIVE_UP
+        }
+    }
+
+    /** Espera antes de reintentar: crece con cada error seguido (1 s, 2 s, 3 s...). */
+    fun errorRetryDelayMs(recentErrors: Int): Long = 1_000L * recentErrors.coerceIn(1, MAX_ERROR_RETRIES)
 }

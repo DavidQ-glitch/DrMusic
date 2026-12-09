@@ -113,6 +113,9 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val RESUME_INDEX = intPreferencesKey("resume_index")
         val RESUME_POS = longPreferencesKey("resume_pos")
         val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
+        val REPEAT = intPreferencesKey("repeat_mode")
+        val SHUFFLE = booleanPreferencesKey("shuffle_on")
+        val UNSHUFFLED = stringPreferencesKey("unshuffled_ids")
     }
 
     val settings: Flow<AppSettings> = store.data.map { p ->
@@ -232,6 +235,22 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val ids = p[K.RESUME_IDS]?.split(',')?.filter { it.isNotBlank() }.orEmpty()
         if (ids.isEmpty()) return null
         return ResumeState(ids, p[K.RESUME_INDEX] ?: 0, p[K.RESUME_POS] ?: 0L)
+    }
+
+    /** Modo repetir del reproductor (valores de Player.REPEAT_MODE_*). */
+    suspend fun repeatMode(): Int = store.data.first()[K.REPEAT] ?: 0
+    suspend fun setRepeatMode(mode: Int) = store.edit { it[K.REPEAT] = mode }
+
+    /** Aleatorio: si está activo y el orden original de la cola, para poder des-mezclar. */
+    suspend fun shuffleState(): Pair<Boolean, List<String>> {
+        val p = store.data.first()
+        val ids = p[K.UNSHUFFLED]?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+        return (p[K.SHUFFLE] ?: false) to ids
+    }
+
+    suspend fun setShuffleState(on: Boolean, original: List<String>?) = store.edit {
+        it[K.SHUFFLE] = on
+        it[K.UNSHUFFLED] = original.orEmpty().joinToString(",")
     }
 
     suspend fun lastUpdateCheck(): Long = store.data.first()[K.LAST_UPDATE_CHECK] ?: 0L
